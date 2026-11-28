@@ -144,7 +144,7 @@ public class TeleOpBadWolf extends LinearOpMode {
 
 
             if (gamepad1.a) {
-                transferMotor.setPower(1);
+                pollenTransferMotor.setPower(1);
             }
             if (gamepad2.x) {
                 nectar_flywheel.targetVelocity = 1500;
