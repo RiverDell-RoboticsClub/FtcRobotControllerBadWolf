@@ -10,6 +10,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.GyroSensor;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import com.pedropathing.follower.Follower;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.Base64;
 import java.util.List;
@@ -31,6 +33,8 @@ public class AutonomousGeetha extends LinearOpMode {
     private Servo flowerServo1;
     private Servo flowerServo2;
 
+
+
     @Override
     public void runOpMode() {
         frontLeftMotor = hardwareMap.get(DcMotor.class, "frontLeft");
@@ -42,9 +46,9 @@ public class AutonomousGeetha extends LinearOpMode {
         flowerServo2 = hardwareMap.get(Servo.class, "flower_servo_2");
 
         frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        backLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         wheel_motors.add(frontLeftMotor);
         wheel_motors.add(backLeftMotor);
@@ -54,9 +58,6 @@ public class AutonomousGeetha extends LinearOpMode {
         flower_servos.add(flowerServo1);
         flower_servos.add(flowerServo2);
 
-        robot_position.add(9.0);
-        robot_position.add(104.0);
-
         // Wait for driver to press start
         telemetry.addData(">", "Touch Play to run Auto");
         telemetry.update();
@@ -65,16 +66,7 @@ public class AutonomousGeetha extends LinearOpMode {
 
         // Run Auto if stop was not pressed.
         if (opModeIsActive()) {
-            Timer timer = new Timer();
-            TimerTask task = new TimerTask() {
-                @Override
-                public void run() {
-                    drive(0, 0, 0, wheel_motors);
-                    timer.cancel();
-                }
-            };
             drive(0, 1, 0, wheel_motors);
-            timer.schedule(task, 2000);
         }
     }
 }
