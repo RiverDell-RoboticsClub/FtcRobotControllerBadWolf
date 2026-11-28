@@ -32,11 +32,9 @@ public class TeleOpBadWolf extends LinearOpMode {
     private Servo flowerServo1;
     //hello
     private Servo flowerServo2;
-    private Servo nectarGate;
-    private Servo pollenGate;
     private Servo nectarHood;
     private Servo pollenHood;
-    private DcMotorEx transferMotor;
+    private DcMotorEx pollenTransferMotor;
 
     Flywheel nectar_flywheel = new Flywheel();
     Flywheel pollen_flywheel = new Flywheel();
@@ -47,6 +45,12 @@ public class TeleOpBadWolf extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
 
+        nectar_flywheel.kS = 0.067;
+
+        nectar_flywheel.kV = 0.000385;
+
+        nectar_flywheel.kP = 0.000505;
+
         nectar_flywheel.targetVelocity = 0.0;
 
         pollen_flywheel.targetVelocity = 0.0;
@@ -55,9 +59,9 @@ public class TeleOpBadWolf extends LinearOpMode {
 
         nectar_flywheel.currentVelocity = 0.0;
 
-        nectar_flywheel.gate_open = false;
+        nectar_flywheel.gate_open_position = 0.5;
 
-        pollen_flywheel.gate_open = false;
+        pollen_flywheel.gate_open_position = 1;
 
         //All the variables I set aside for motors and made empty I am now actually assigning the motors from the hardware map (this stores all the actual motors of the robot)
         frontLeftMotor = hardwareMap.get(DcMotor.class, "frontLeft");
@@ -70,10 +74,10 @@ public class TeleOpBadWolf extends LinearOpMode {
         flowerServo1 = hardwareMap.get(Servo.class, "flower_servo_1");
         flowerServo2 = hardwareMap.get(Servo.class, "flower_servo_2");
 
+        pollenHood = hardwareMap.get(Servo.class, "pollenHood");
         nectarHood = hardwareMap.get(Servo.class, "nectarHood");
-        pollenHood = hardwareMap.get(Servo.class, "nectarHood");
 
-        transferMotor = hardwareMap.get(DcMotorEx.class, "transferMotor");
+        pollenTransferMotor = hardwareMap.get(DcMotorEx.class, "pollenTransferMotor");
 
         nectar_flywheel.flywheel_motor = hardwareMap.get(DcMotorEx.class, "flywheel_motor_nectar");
         pollen_flywheel.flywheel_motor = hardwareMap.get(DcMotorEx.class, "flywheel_motor_pollen");
@@ -85,11 +89,11 @@ public class TeleOpBadWolf extends LinearOpMode {
         nectar_flywheel.flywheel_motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         pollen_flywheel.flywheel_motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        nectar_flywheel.flywheel_motor.setDirection(DcMotorEx.Direction.REVERSE);
-        pollen_flywheel.flywheel_motor.setDirection(DcMotorEx.Direction.REVERSE);
+        nectar_flywheel.flywheel_motor.setDirection(DcMotorEx.Direction.FORWARD);
+        pollen_flywheel.flywheel_motor.setDirection(DcMotorEx.Direction.FORWARD);
 
         //This is setting the directions for the spinning of the motors (the reverse is because of some weird meca wheel stuff)
-        frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         backLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -114,9 +118,6 @@ public class TeleOpBadWolf extends LinearOpMode {
             nectar_flywheel.currentVelocity = nectar_flywheel.flywheel_motor.getVelocity();
             pollen_flywheel.currentVelocity = pollen_flywheel.flywheel_motor.getVelocity();
 
-            telemetry.addData("current velocity", nectar_flywheel.currentVelocity);
-            telemetry.update();
-
 
             double vertical_value = -gamepad1.left_stick_y;
             double horizontal_value = gamepad1.left_stick_x;
@@ -124,8 +125,8 @@ public class TeleOpBadWolf extends LinearOpMode {
 
             drive(horizontal_value, vertical_value, spin_amount, wheel_motors);
 
-            nectar_flywheel.setMotorPower();
-            pollen_flywheel.setMotorPower();
+            nectar_flywheel.setMotorPower(pollenTransferMotor);
+            pollen_flywheel.setMotorPower( pollenTransferMotor);
             nectar_flywheel.openGate(telemetry);
             pollen_flywheel.openGate(telemetry);
 
@@ -134,42 +135,43 @@ public class TeleOpBadWolf extends LinearOpMode {
 
             
             if (gamepad1.right_trigger_pressed && !gamepad1.left_trigger_pressed) {
-                intake(intakeMotor, transferMotor, DcMotorSimple.Direction.REVERSE, DcMotorSimple.Direction.FORWARD, 1500, 1500);
+                intake(intakeMotor, DcMotorSimple.Direction.REVERSE, 1500);
             } else if (gamepad1.left_trigger_pressed && !gamepad1.right_trigger_pressed) {
-                intake(intakeMotor, transferMotor, DcMotorSimple.Direction.FORWARD, DcMotorSimple.Direction.REVERSE, 2500, 1500);
+                intake(intakeMotor, DcMotorSimple.Direction.FORWARD, 2500);
             } else if (!gamepad1.right_trigger_pressed && !gamepad1.right_trigger_pressed) {
-                intake(intakeMotor, transferMotor, DcMotorSimple.Direction.FORWARD, DcMotorSimple.Direction.REVERSE, 0 , 0);
+                intake(intakeMotor, DcMotorSimple.Direction.FORWARD , 0);
             }
 
 
-            if (!currentAButton && lastAButton) {
-                move_servos(flower_servos);
+            if (gamepad1.a) {
+                transferMotor.setPower(1);
             }
             if (gamepad2.x) {
                 nectar_flywheel.targetVelocity = 1500;
-            } else if (!gamepad2.x) {
+            } else {
                 nectar_flywheel.targetVelocity = 0;
-                pollen_flywheel.gate_open = false;
+                nectar_flywheel.gate.setPosition(1);
             }
             //h
+
             if (gamepad2.y) {
                 pollen_flywheel.targetVelocity = 1500;
-            } else if (!gamepad2.y) {
+            } else {
                 pollen_flywheel.targetVelocity = 0;
-                pollen_flywheel.gate_open = false;
+                pollen_flywheel.gate.setPosition(0.75);
             }
 
-            if (gamepad2.left_stick_y > 0 && gamepad2.left_stick_y < 1) {
+
+            if (gamepad2.left_stick_y > 0) {
                 nectarHood.setPosition(nectarHood.getPosition() + 0.05);
-            } else if (gamepad2.left_stick_y < 0 && gamepad2.left_stick_y > 0.5) {
-                nectarHood.setPosition(nectarHood.getPosition() - 0.005);
+            } else if (gamepad2.left_stick_y < 0) {
+                nectarHood.setPosition(nectarHood.getPosition() - 0.05);
             }
-            if (gamepad2.right_stick_y > 0 && gamepad2.right_stick_y < 1) {
+            if (gamepad2.right_stick_y > 0) {
                 pollenHood.setPosition(pollenHood.getPosition() + 0.05);
-            } else if (gamepad2.left_stick_y < 0 && gamepad2.left_stick_y > 0.5) {
-                pollenHood.setPosition(pollenHood.getPosition() - 0.005);
+            } else if (gamepad2.right_stick_y < 0) {
+                pollenHood.setPosition(pollenHood.getPosition() - 0.05);
             }
-
         }
     }
 }

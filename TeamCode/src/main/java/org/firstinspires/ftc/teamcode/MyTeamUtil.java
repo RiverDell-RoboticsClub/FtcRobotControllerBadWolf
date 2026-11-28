@@ -44,11 +44,9 @@ public class MyTeamUtil {
         }
     }
 
-    static public void intake(DcMotorEx intakeMotor, DcMotorEx transferMotor, DcMotorSimple.Direction intake_direction, DcMotorSimple.Direction transfer_direction, double intake_power, double transfer_power) {
+    static public void intake(DcMotorEx intakeMotor, DcMotorSimple.Direction intake_direction, double intake_power) {
         intakeMotor.setDirection(intake_direction);
-        transferMotor.setDirection(transfer_direction);
         intakeMotor.setPower(intake_power);
-        transferMotor.setVelocity(transfer_power);
     }
     /* static public void get_to_target (List<List<Double>> coordinate_list, List<DcMotor> wheels) {
         Pose robot_position = follower.pose();
@@ -78,11 +76,11 @@ public class MyTeamUtil {
     }
      */
     static public void move_servos(List<Servo> flowers) {
-        if (flowers.get(0).getPosition() == 1 && flowers.get(1).getPosition() != 0) {
+        if (flowers.get(0).getPosition() != 0 && flowers.get(1).getPosition() != 0) {
             flowers.get(0).setPosition(0);
             flowers.get(1).setPosition(0);
         }
-        else if (flowers.get(0).getPosition() == 1 && flowers.get(1).getPosition() != 1) {
+        else if (flowers.get(0).getPosition() != 1 && flowers.get(1).getPosition() != 1) {
             flowers.get(0).setPosition(1);
             flowers.get(1).setPosition(1);
         }

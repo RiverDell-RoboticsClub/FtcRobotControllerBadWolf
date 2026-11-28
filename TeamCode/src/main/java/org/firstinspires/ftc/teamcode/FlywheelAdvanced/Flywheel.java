@@ -19,9 +19,9 @@ public class Flywheel {
 
     //velocity feed forward constant, static friction, and proportional constant
 
-    public double kS = 0.066;
-    public double kV = 0.0003615;
-    public double kP = 0.00052;
+    public double kS;
+    public double kV;
+    public double kP;
 
     //initialize motors again
     public DcMotorEx flywheel_motor;
@@ -35,9 +35,10 @@ public class Flywheel {
     public double currentVelocity;
     public double targetVelocity;
 
-    public boolean gate_open;
+    public double gate_open_position;
 
-    public void setMotorPower() {
+    public void setMotorPower(DcMotorEx transfer_motor) {
+        transfer_motor.setVelocity(this.targetVelocity);
         double power = (this.kS * Math.signum(this.targetVelocity))
                 + (this.kV * this.targetVelocity)
                 + (this.kP * (this.targetVelocity - this.currentVelocity));
@@ -46,16 +47,10 @@ public class Flywheel {
     }
 
     public void openGate(Telemetry telemetry) {
-        if (this.currentVelocity == this.targetVelocity) {
-            this.gate_open = true;
-            telemetry.addData("Current Velocity", this.currentVelocity);
-            telemetry.addData("isthegateopen", this.gate_open);
-            telemetry.update();
+        if (this.targetVelocity == this.currentVelocity && this.targetVelocity != 0) {
+            this.gate.setPosition(this.gate_open_position);
         }
-        if (this.gate_open && this.targetVelocity != 0) {
-            this.gate.setPosition(0);
-        } else {
-            this.gate.setPosition(0.5);
-        }
+        telemetry.addData("current velocity", this.currentVelocity);
+        telemetry.update();
     }
 }
