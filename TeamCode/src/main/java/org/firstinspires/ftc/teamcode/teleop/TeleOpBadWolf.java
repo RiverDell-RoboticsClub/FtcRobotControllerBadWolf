@@ -51,6 +51,10 @@ public class TeleOpBadWolf extends LinearOpMode {
 
         nectar_flywheel.kP = 0.000505;
 
+        nectar_flywheel.kS = 0.066;
+        nectar_flywheel.kV = 0.0003665;
+        nectar_flywheel.kP = 0.00052;
+
         nectar_flywheel.targetVelocity = 0.0;
 
         pollen_flywheel.targetVelocity = 0.0;
@@ -93,10 +97,10 @@ public class TeleOpBadWolf extends LinearOpMode {
         pollen_flywheel.flywheel_motor.setDirection(DcMotorEx.Direction.FORWARD);
 
         //This is setting the directions for the spinning of the motors (the reverse is because of some weird meca wheel stuff)
-        frontLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        backLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         wheel_motors.add(frontLeftMotor);
         wheel_motors.add(backLeftMotor);
@@ -131,7 +135,7 @@ public class TeleOpBadWolf extends LinearOpMode {
             pollen_flywheel.openGate(telemetry);
 
             lastAButton = currentAButton;
-            currentAButton = gamepad1.a;
+            currentAButton = gamepad2.a;
 
             
             if (gamepad1.right_trigger_pressed && !gamepad1.left_trigger_pressed) {

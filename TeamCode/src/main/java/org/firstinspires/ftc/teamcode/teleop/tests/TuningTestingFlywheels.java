@@ -4,12 +4,14 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
-import org.firstinspires.ftc.teamcode.FlywheelAdvanced.PIDController;
-
+/*
 @TeleOp
-public class TuningTestingFlywheel extends LinearOpMode {
+public class TuningTestingFlywheels extends LinearOpMode {
+
+
     private DcMotorEx flywheel;
     private boolean isY = false;
+
     private boolean wasY = false;
 
     @Override
@@ -18,9 +20,9 @@ public class TuningTestingFlywheel extends LinearOpMode {
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        double kS = 0.066;
-        double kV = 0.0003615;
-        double kP = 0.00052;
+        double kS;
+        double kV;
+        double kP;
 
         double targetVelocity = 1500;
         telemetry.addLine("Flywheel PID Ready");
@@ -71,3 +73,4 @@ public class TuningTestingFlywheel extends LinearOpMode {
 
     }
 }
+ */
