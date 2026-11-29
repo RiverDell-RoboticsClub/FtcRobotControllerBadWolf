@@ -23,13 +23,13 @@ public class Tuning {
         return new MecanumTuner();
     }
 
-
+/*
     @Tuner
     public static Procedure tests() {
         return null;
     }
 
-
+*/
     //Automatic pinpoint tuning
     //https://pedropathing.com/docs/pathing/tuning/localization/pinpoint
 
