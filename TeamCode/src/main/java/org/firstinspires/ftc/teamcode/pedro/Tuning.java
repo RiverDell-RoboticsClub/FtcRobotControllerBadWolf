@@ -53,6 +53,8 @@ public class Tuning {
 
     //Automatic Foresight Tuning (LAST)
     //https://pedropathing.com/docs/pathing/tuning/foresight// //////
+
+    @Tuner
     public static Procedure foresightTuner() {
         return new ForesightTuner((hardwareMap) -> new TwoWheelLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
