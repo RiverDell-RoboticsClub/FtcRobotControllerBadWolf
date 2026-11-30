@@ -30,7 +30,7 @@ public class Tuning {
     }
 
 */
-    //Automatic pinpoint tuning
+    //Automatic newpinpoint tuning
     //https://pedropathing.com/docs/pathing/tuning/localization/pinpoint
 
 /*
@@ -56,7 +56,7 @@ public class Tuning {
 
     @Tuner
     public static Procedure foresightTuner() {
-        return new ForesightTuner((hardwareMap) -> new TwoWheelLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
+        return  ForesightTuner((hardwareMap) -> new TwoWheelLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
 
 }
