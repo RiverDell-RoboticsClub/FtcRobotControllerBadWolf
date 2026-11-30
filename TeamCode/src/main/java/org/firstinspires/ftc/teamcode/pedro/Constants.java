@@ -23,9 +23,23 @@ public class Constants {
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
+    public static TwoWheelConfig localizerConfig = new TwoWheelConfig(c -> {
+        c.xPodName.set("frontLeft");
+        c.yPodName.set("backRight");
+        c.imuName.set("imu");
+        c.xPodOffset.set(-0.2832265469783272);
+        c.yPodOffset.set(-3.4521370112848433);
+        c.forwardTicksToInches.set(1.414864523611509);
+        c.strafeTicksToInches.set(0.0028001941634651422);
+        c.xPodDirection.set(Encoder.REVERSE);
+        c.yPodDirection.set(Encoder.REVERSE);
+        c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
+        )));
+    });
 
-
-
+//
 
     public static Follower create(HardwareMap h) {
         // return new Follower(Drivetrain, Localizer, Foresight);

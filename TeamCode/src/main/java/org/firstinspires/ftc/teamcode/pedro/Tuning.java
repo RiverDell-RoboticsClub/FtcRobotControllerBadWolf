@@ -38,8 +38,8 @@ public class Tuning {
     public static Procedure pinpointTuner() {
         return new PinpointTuner();
     }
+*/
 
-    */
 
     //for two wheel
     //https://pedropathing.com/docs/pathing/tuning/localization/two-wheel
@@ -52,13 +52,9 @@ public class Tuning {
 
 
     //Automatic Foresight Tuning (LAST)
-    //https://pedropathing.com/docs/pathing/tuning/foresight
-
-
-    /*
-    @Tuner
+    //https://pedropathing.com/docs/pathing/tuning/foresight// //////
     public static Procedure foresightTuner() {
         return new ForesightTuner((hardwareMap) -> new TwoWheelLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
-     */
+
 }
