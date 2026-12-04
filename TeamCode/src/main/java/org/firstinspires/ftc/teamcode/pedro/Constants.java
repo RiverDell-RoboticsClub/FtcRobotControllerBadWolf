@@ -23,22 +23,32 @@ public class Constants {
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
+    /*
     public static TwoWheelConfig localizerConfig = new TwoWheelConfig(c -> {
         c.xPodName.set("frontLeft");
         c.yPodName.set("backRight");
         c.imuName.set("imu");
-        c.xPodOffset.set(-0.2832265469783272);
-        c.yPodOffset.set(-3.4521370112848433);
-        c.forwardTicksToInches.set(1.414864523611509);
-        c.strafeTicksToInches.set(0.0028001941634651422);
+        //c.xPodOffset.set(-0.2832265469783272);
+        //c.yPodOffset.set(-3.4521370112848433);
+        //c.forwardTicksToInches.set(1.414864523611509);
+        //c.strafeTicksToInches.set(0.0028001941634651422);
+        /*
+        c.xPodOffset.set(11.286648581212052);
+        c.yPodOffset.set(-18.53405409681919);
+        c.forwardTicksToInches.set(33.15370647009644);
+        c.strafeTicksToInches.set(0.008210460844801409);
+        c.xPodOffset.set(-0.5648708415930825);
+        c.yPodOffset.set(-0.302445499618643);
+        c.forwardTicksToInches.set(0.0029732456762061910);
+        c.strafeTicksToInches.set(0.002973245676206191);
         c.xPodDirection.set(Encoder.REVERSE);
-        c.yPodDirection.set(Encoder.REVERSE);
+        c.yPodDirection.set(Encoder.FORWARD);
         c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
                 RevHubOrientationOnRobot.UsbFacingDirection.UP
         )));
     });
-
+    */
 //
 
     public static Follower create(HardwareMap h) {
