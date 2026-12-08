@@ -23,33 +23,42 @@ public class Constants {
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
-    /*
     public static TwoWheelConfig localizerConfig = new TwoWheelConfig(c -> {
         c.xPodName.set("frontLeft");
         c.yPodName.set("backRight");
         c.imuName.set("imu");
-        //c.xPodOffset.set(-0.2832265469783272);
-        //c.yPodOffset.set(-3.4521370112848433);
-        //c.forwardTicksToInches.set(1.414864523611509);
-        //c.strafeTicksToInches.set(0.0028001941634651422);
-        /*
-        c.xPodOffset.set(11.286648581212052);
-        c.yPodOffset.set(-18.53405409681919);
-        c.forwardTicksToInches.set(33.15370647009644);
-        c.strafeTicksToInches.set(0.008210460844801409);
-        c.xPodOffset.set(-0.5648708415930825);
-        c.yPodOffset.set(-0.302445499618643);
-        c.forwardTicksToInches.set(0.0029732456762061910);
-        c.strafeTicksToInches.set(0.002973245676206191);
+        c.xPodOffset.set(-6.512869058358117);
+        c.yPodOffset.set(20.133321366780056);
+        c.forwardTicksToInches.set(0.002195);
+        c.strafeTicksToInches.set(0.002951);
+        //c.forwardTicksToInches.set(9.142493593296297);
+        //c.strafeTicksToInches.set(0.01061167391929019);
         c.xPodDirection.set(Encoder.REVERSE);
-        c.yPodDirection.set(Encoder.FORWARD);
+        c.yPodDirection.set(Encoder.REVERSE);
         c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
                 RevHubOrientationOnRobot.UsbFacingDirection.UP
         )));
     });
-    */
-//
+
+    /*
+    public static TwoWheelConfig localizerConfig = new TwoWheelConfig(c -> {
+        c.xPodName.set("frontLeft");
+        c.yPodName.set("backRight");
+        c.imuName.set("imu");
+        c.xPodOffset.set(-123.9204579404173);
+        c.yPodOffset.set(116.70684572444952);
+        c.forwardTicksToInches.set(24.723029096354068);
+        c.strafeTicksToInches.set(3.001759537185347);
+        c.xPodDirection.set(Encoder.FORWARD);
+        c.yPodDirection.set(Encoder.REVERSE);
+        c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
+        )));
+    });
+ */
+
 
     public static Follower create(HardwareMap h) {
         // return new Follower(Drivetrain, Localizer, Foresight);
