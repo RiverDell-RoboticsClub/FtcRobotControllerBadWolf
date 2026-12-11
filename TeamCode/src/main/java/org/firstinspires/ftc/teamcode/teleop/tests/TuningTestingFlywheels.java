@@ -3,13 +3,19 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-/*
+
 @TeleOp
 public class TuningTestingFlywheels extends LinearOpMode {
 
-
     private DcMotorEx flywheel;
+
+    private boolean isB = false;
+    private boolean wasB = false;
+
+    private boolean isA = false;
+    private boolean wasA = false;
     private boolean isY = false;
 
     private boolean wasY = false;
@@ -20,46 +26,56 @@ public class TuningTestingFlywheels extends LinearOpMode {
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        double kS;
-        double kV;
-        double kP;
+        double kS = 0.044;
+        double kV = 0.0003665;
 
-        double targetVelocity = 1500;
+        //kV = 0.000365
+        //kV = 0.000368
+        //kV =
+        double kP = 0;
+
+        double power = 0;
+
+        double targetVelocity = 1350;
         telemetry.addLine("Flywheel PID Ready");
         telemetry.update();
-        double power = 0;
 
         waitForStart();
 
         while (opModeIsActive()) {
 
+            wasA = isA;
+            isA = gamepad1.a;
+
+            wasB = isB;
+            isB = gamepad1.b;
+
             double currentVelocity = flywheel.getVelocity();
             telemetry.addData("Power", power);
             telemetry.addData("Velocity", currentVelocity);
-            telemetry.addData("Velocity constant", kV);
+            telemetry.addData("Velocity constant", kV * 1000);
+            telemetry.addData("Static constant", kS);
+            telemetry.addData("Proportional constant", kP * 100);
+            if (currentVelocity != 0) {
+                telemetry.addData("Static constant achieved", kS);
+            }
             telemetry.update();
 
-            if (currentVelocity == targetVelocity) {
-                telemetry.addData("Velocity constant: speed achieved", kV);
-                telemetry.update();
+
+            if (!isB && wasB) {
+                kS = kS + 0.001;
             }
 
-            if (gamepad1.a) {
-                targetVelocity = 1500;
-            }
-            if (gamepad1.b) {
-                targetVelocity = 2000;
-            }
-            if (gamepad1.x) {
-                targetVelocity = 2500;
+            if (!isA && wasA) {
+                kP = kP + 0.00001;
             }
             // double power = controller.update(targetVelocity, currentVelocity);
             wasY = isY;
             isY = gamepad1.y;
-            if (!isY && wasY) {
-                kP = kP + 0.00001;
-            }
 
+            if (!isY && wasY) {
+                kP  = kP + 0.0001;
+            }
 
             power = (kS * Math.signum(targetVelocity))
                     + (kV * targetVelocity)
@@ -67,10 +83,7 @@ public class TuningTestingFlywheels extends LinearOpMode {
 
             flywheel.setPower(power);
 
-
         }
-        // flywheel.setPower(0);
 
     }
 }
- */

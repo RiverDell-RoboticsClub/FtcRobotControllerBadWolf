@@ -37,20 +37,17 @@ public class Flywheel {
 
     public double gate_open_position;
 
-    public void setMotorPower(DcMotorEx transfer_motor) {
-        transfer_motor.setVelocity(this.targetVelocity);
+    public void setMotorPower() {
         double power = (this.kS * Math.signum(this.targetVelocity))
                 + (this.kV * this.targetVelocity)
                 + (this.kP * (this.targetVelocity - this.currentVelocity));
-
         this.flywheel_motor.setPower(power);
     }
 
     public void openGate(Telemetry telemetry) {
         if (this.targetVelocity == this.currentVelocity && this.targetVelocity != 0) {
             this.gate.setPosition(this.gate_open_position);
+            telemetry.addData("Gate status", "should be open");
         }
-        telemetry.addData("current velocity", this.currentVelocity);
-        telemetry.update();
     }
 }
