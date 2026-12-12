@@ -66,7 +66,13 @@ public class AutonomousGeetha extends LinearOpMode {
 
         // Run Auto if stop was not pressed.
         if (opModeIsActive()) {
-            drive(0, 1, 0, wheel_motors);
+            /*drive(0, 1, 0, wheel_motors);*/
+            frontLeftMotor.setPower(1);
+            frontRightMotor.setPower(1);
+            sleep(1500);
+
+            frontLeftMotor.setPower(0);
+            frontRightMotor.setPower(0);
         }
     }
 }
