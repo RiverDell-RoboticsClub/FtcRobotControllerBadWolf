@@ -8,14 +8,16 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import static org.firstinspires.ftc.teamcode.MyTeamUtil.all_the_if_statements;
 import static org.firstinspires.ftc.teamcode.MyTeamUtil.drive;
 import static org.firstinspires.ftc.teamcode.MyTeamUtil.move_servos;
-import static org.firstinspires.ftc.teamcode.MyTeamUtil.openMotorGate;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.FlywheelAdvanced.Flywheel;
+import org.firstinspires.ftc.teamcode.subsystems.FlywheelController;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -42,24 +44,31 @@ public class TeleOpBadWolf extends LinearOpMode {
     private DcMotorEx pollen_flywheel;
     private DcMotorEx nectar_flywheel;
 
+    // Custom PIDF flywheel controllers (from MAINHORS26), one per wheel.
+    // These replace the old SDK setVelocity() calls, which ran on default
+    // REV hub PIDF gains: droopy under load, slow to recover after a shot,
+    // and no battery-voltage compensation. See FlywheelController for the
+    // tuning procedure — gains are starting points, tune feedforward first.
+    private FlywheelController pollenController;
+    private FlywheelController nectarController;
+
+    // Flywheel target speeds in RPM (same speeds as before, converted from
+    // ticks/sec at 28 ticks/rev: 1100 tps = 2357 RPM, 1350 tps = 2893 RPM).
+    private static final double POLLEN_TARGET_RPM = 2360;
+    private static final double NECTAR_TARGET_RPM = 2890;
+
+    // Gate servo positions (unchanged from before).
+    private static final double GATE_OPEN_POSITION = 0;
+    private static final double GATE_CLOSED_POSITION = 1;
+
+    // The gate only opens after the wheel has held at-speed (+/-50 RPM) for
+    // this long, so a shot never leaves while the wheel is still ramping up
+    // through the tolerance window. After a shot dips the speed, the gate
+    // closes again until the wheel recovers and holds at-speed once more.
+    private static final double AT_SPEED_DWELL_SECONDS = 0.125;
 
     @Override
     public void runOpMode() throws InterruptedException {
-    /*
-        nectar_flywheel.kS = 0.066;
-        nectar_flywheel.kV = 0.0003665;
-        nectar_flywheel.kP = 0.00052;
-
-        pollen_flywheel.kS = 0.12;
-        pollen_flywheel.kV = 0.0003656;
-        pollen_flywheel.kP = 0.000004;
-    */
-
-        double pollen_open_position = 0;
-        double nectar_open_position = 0;
-
-        double pollen_targetVelocity = 1100;
-        double nectar_targetVelocity = 1350;
 
         //All the variables I set aside for motors and made empty I am now actually assigning the motors from the hardware map (this stores all the actual motors of the robot)
         frontLeftMotor = hardwareMap.get(DcMotor.class, "frontLeft");
@@ -82,13 +91,27 @@ public class TeleOpBadWolf extends LinearOpMode {
 
         nectar_gate = hardwareMap.get(Servo.class, "gate_nectar");
         pollen_gate = hardwareMap.get(Servo.class, "gate_pollen");
-        //Because we're building custom loop, we don't want encoder.
-        //This allows us to still read the motor encoder, but no run at speed it wants
-        nectar_flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        pollen_flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         nectar_flywheel.setDirection(DcMotorEx.Direction.FORWARD);
         pollen_flywheel.setDirection(DcMotorEx.Direction.FORWARD);
+
+        // Battery voltage sensor, used by the controllers to compensate
+        // feedforward as the battery drops during a match.
+        VoltageSensor batteryVoltage = null;
+        if (hardwareMap.voltageSensor.iterator().hasNext()) {
+            batteryVoltage = hardwareMap.voltageSensor.iterator().next();
+        }
+
+        // One controller per flywheel. The constructors set the motors to
+        // RUN_WITHOUT_ENCODER (the controller reads the encoder itself and
+        // sets raw power — that's the whole point of a custom loop) and
+        // FLOAT zero-power behavior so the wheels coast down gently.
+        pollenController = new FlywheelController(pollen_flywheel, telemetry, batteryVoltage);
+        nectarController = new FlywheelController(nectar_flywheel, telemetry, batteryVoltage);
+        pollenController.setTargetRpm(0);
+        nectarController.setTargetRpm(0);
+        pollenController.setShooterOn(false);
+        nectarController.setShooterOn(false);
 
         //This is setting the directions for the spinning of the motors (the reverse is because of some weird meca wheel stuff)
         frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -109,6 +132,12 @@ public class TeleOpBadWolf extends LinearOpMode {
 
         boolean isA = false;
 
+        // Timers tracking how long each wheel has continuously held at-speed.
+        ElapsedTime pollenAtSpeedTimer = new ElapsedTime();
+        ElapsedTime nectarAtSpeedTimer = new ElapsedTime();
+        boolean pollenWasAtSpeed = false;
+        boolean nectarWasAtSpeed = false;
+
         waitForStart();
 
         if (isStopRequested()) return;
@@ -118,61 +147,80 @@ public class TeleOpBadWolf extends LinearOpMode {
             boolean wasA = isA;
             isA = gamepad1.a;
 
-            telemetry.addData("Pollen Velocity", pollen_flywheel.getVelocity());
-            telemetry.addData("Nectar Velocity", nectar_flywheel.getVelocity());
-            telemetry.update();
+            // --- 1. Read driver inputs and update flywheel targets FIRST ---
+            // (Before, setVelocity/gate ran before the gamepad block updated
+            // the target, so everything lagged one loop behind the buttons.)
+            // Hold gamepad2 Y to spin pollen, hold gamepad2 X to spin nectar.
+            boolean spinPollen = gamepad2.y;
+            boolean spinNectar = gamepad2.x;
 
-            double nectar_currentVelocity = nectar_flywheel.getVelocity();
-            double pollen_currentVelocity = pollen_flywheel.getVelocity();
+            pollenController.setTargetRpm(spinPollen ? POLLEN_TARGET_RPM : 0);
+            pollenController.setShooterOn(spinPollen);
+            nectarController.setTargetRpm(spinNectar ? NECTAR_TARGET_RPM : 0);
+            nectarController.setShooterOn(spinNectar);
 
-
+            // --- 2. Drive ---
             double vertical_value = -gamepad1.left_stick_y;
             double horizontal_value = gamepad1.left_stick_x;
             double spin_amount = gamepad1.right_stick_x;
 
             drive(horizontal_value, vertical_value, spin_amount, wheel_motors);
 
-            nectar_flywheel.setVelocity(nectar_targetVelocity);
-            pollen_flywheel.setVelocity(pollen_targetVelocity);
+            // --- 3. Run the flywheel PIDF loops ---
+            pollenController.update();
+            nectarController.update();
 
+            // --- 4. Gates: open only on a held at-speed, close otherwise ---
+            boolean pollenAtSpeed = spinPollen && pollenController.isAtSpeed();
+            if (pollenAtSpeed && !pollenWasAtSpeed) {
+                pollenAtSpeedTimer.reset();
+            }
+            pollenWasAtSpeed = pollenAtSpeed;
+            if (pollenAtSpeed && pollenAtSpeedTimer.seconds() >= AT_SPEED_DWELL_SECONDS) {
+                pollen_gate.setPosition(GATE_OPEN_POSITION);
+            } else {
+                pollen_gate.setPosition(GATE_CLOSED_POSITION);
+            }
 
-            openMotorGate(telemetry, nectar_targetVelocity, nectar_currentVelocity, nectar_open_position, nectar_gate);
-            openMotorGate(telemetry, pollen_targetVelocity, pollen_currentVelocity, pollen_open_position, pollen_gate);
+            boolean nectarAtSpeed = spinNectar && nectarController.isAtSpeed();
+            if (nectarAtSpeed && !nectarWasAtSpeed) {
+                nectarAtSpeedTimer.reset();
+            }
+            nectarWasAtSpeed = nectarAtSpeed;
+            if (nectarAtSpeed && nectarAtSpeedTimer.seconds() >= AT_SPEED_DWELL_SECONDS) {
+                nectar_gate.setPosition(GATE_OPEN_POSITION);
+            } else {
+                nectar_gate.setPosition(GATE_CLOSED_POSITION);
+            }
 
-
+            // --- 5. Intake, transfer, flower servos (unchanged) ---
             all_the_if_statements(intakeMotor, gamepad1.right_trigger_pressed, gamepad1.left_trigger_pressed);
             all_the_if_statements(pollenTransferMotor, gamepad1.left_bumper, gamepad1.right_bumper);
-
 
             if (wasA && !isA) {
                 move_servos(flower_servos);
             }
-            if (gamepad2.x) {
-                nectar_targetVelocity = 1350;
-            } else {
-                nectar_targetVelocity = 0;
-                nectar_gate.setPosition(1);
-            }
-            //h
 
-            if (gamepad2.y) {
-                pollen_targetVelocity = 1100;
-            } else {
-                pollen_targetVelocity = 0;
-                pollen_gate.setPosition(1);
-            }
-
-
+            // --- 6. Hood servos (now clamped to [0, 1]) ---
             if (gamepad2.left_stick_y > 0) {
-                nectarHood.setPosition(nectarHood.getPosition() + 0.01);
+                nectarHood.setPosition(Range.clip(nectarHood.getPosition() + 0.01, 0, 1));
             } else if (gamepad2.left_stick_y < 0) {
-                nectarHood.setPosition(nectarHood.getPosition() - 0.01);
+                nectarHood.setPosition(Range.clip(nectarHood.getPosition() - 0.01, 0, 1));
             }
             if (gamepad2.right_stick_y > 0) {
-                pollenHood.setPosition(pollenHood.getPosition() + 0.01);
+                pollenHood.setPosition(Range.clip(pollenHood.getPosition() + 0.01, 0, 1));
             } else if (gamepad2.right_stick_y < 0) {
-                pollenHood.setPosition(pollenHood.getPosition() - 0.01);
+                pollenHood.setPosition(Range.clip(pollenHood.getPosition() - 0.01, 0, 1));
             }
+
+            // --- 7. Telemetry ---
+            telemetry.addData("Pollen Target RPM", "%.0f", pollenController.getTargetRpm());
+            telemetry.addData("Pollen Current RPM", "%.0f", pollenController.getCurrentRPM());
+            telemetry.addData("Pollen At Speed", pollenAtSpeed);
+            telemetry.addData("Nectar Target RPM", "%.0f", nectarController.getTargetRpm());
+            telemetry.addData("Nectar Current RPM", "%.0f", nectarController.getCurrentRPM());
+            telemetry.addData("Nectar At Speed", nectarAtSpeed);
+            telemetry.update();
         }
     }
 }
