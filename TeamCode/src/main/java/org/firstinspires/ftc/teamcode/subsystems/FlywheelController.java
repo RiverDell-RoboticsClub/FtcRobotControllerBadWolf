@@ -57,25 +57,58 @@ public class FlywheelController {
     private final ElapsedTime timer = new ElapsedTime();
 
 
+    // Encoder ticks per one full flywheel revolution. 28 = goBILDA 6000 RPM motor.
+    // CHANGE THIS if you swap to a different motor, or every RPM number will be wrong.
     @Sorter(sort = 1) public static double TICKS_PER_REV = 28.0;
 
     // --- RPM threshold for switching between CLOSE and FAR PIDF coefficients ---
-    @Sorter(sort = 2) public static double RPM_SWITCH_THRESHOLD = 2600; // pollen (2360) uses CLOSE set, nectar (2890) uses FAR set
+    // Targets BELOW this RPM use the CLOSE gain set, targets at/above use FAR.
+    // Bad Wolf: pollen target 2360 -> CLOSE gains. Nectar target 2890 -> FAR gains.
+    // If you change a target RPM in TeleOp, keep it on the correct side of this line,
+    // or that wheel will suddenly use the other wheel's gains.
+    @Sorter(sort = 2) public static double RPM_SWITCH_THRESHOLD = 2600;
 
     // --- CLOSE PIDF coefficients = POLLEN wheel (target RPM below threshold) ---
+    // ===== CLOSE gain set = POLLEN wheel =====
+    // kP: power added per RPM of error. Bigger = snappier recovery after a shot,
+    // too big = oscillation (speed wobbles above/below target).
     @Sorter(sort = 3) public static double CLOSE_kP = 0.0005; // POLLEN starting gain — tune on robot
+    // kI: power added per RPM-second of accumulated error. Erases steady droop
+    // (wheel sitting a bit under target forever). Too big = slow overshoot wobble.
     @Sorter(sort = 4) public static double CLOSE_kI = 0.0005;
+    // kD: power per RPM/second the error is changing. Usually 0 on flywheels —
+    // encoder velocity is noisy and derivative amplifies noise.
     @Sorter(sort = 5) public static double CLOSE_kD = 0.0;
-    @Sorter(sort = 6) public static double CLOSE_kF = 1.0; // feedforward does the work; see tuning notes above
+    // kF: scales the feedforward (the "expected power" term). Keep 1.0 and tune
+    // ffReferenceMaxTicksPerSec instead — see tuning notes at the top of the file.
+    @Sorter(sort = 6) public static double CLOSE_kF = 1.0;
+    // Cap on the integral accumulator so it can't wind up huge while spinning up
+    // and then overshoot. Rarely needs changing.
     @Sorter(sort = 7) public static double CLOSE_integralLimit = 50;
+    // Smoothing for the derivative term (0..1, higher = smoother/slower). Only
+    // matters if kD is non-zero.
     @Sorter(sort = 8) public static double CLOSE_derivativeAlpha = 0.9;
+    // Smoothing for the measured RPM (0..1, 1 = no smoothing). Lower = steadier
+    // reading but slower to notice real speed changes.
     @Sorter(sort = 9) public static double CLOSE_rpmFilterAlpha = 0.72;
+    // Smoothing for the power sent to the motor (0..1, 1 = no smoothing). Lower =
+    // gentler power changes, slower response.
     @Sorter(sort = 10) public static double CLOSE_powerSmoothingAlpha = 0.5;
+    // Battery voltage at which ffReferenceMaxTicksPerSec was measured. The
+    // controller scales feedforward by (live voltage / this), so shot speed holds
+    // as the battery drains. AutoTune prints 12.0 here — paste it as printed.
     @Sorter(sort = 11) public static double CLOSE_ffReferenceVoltage = 12.8;
-    @Sorter(sort = 12) public static double CLOSE_ffReferenceMaxTicksPerSec = 2550; // measure true max at full power and update
+    // Wheel's max speed in encoder ticks/sec at full power and the reference
+    // voltage above. THE most important tuning number: feedforward power is
+    // targetTicks / this. Measure at full power, or let AutoTune fit it.
+    @Sorter(sort = 12) public static double CLOSE_ffReferenceMaxTicksPerSec = 2550;
+    // "At speed" window: within this many RPM of target counts as ready to shoot.
+    // Tighter = more consistent shots but gate opens later/less often.
     @Sorter(sort = 13) public static double CLOSE_rpmTolerance = 50.0;
 
     // --- FAR PIDF coefficients = NECTAR wheel (target RPM at or above threshold) ---
+    // ===== FAR gain set = NECTAR wheel =====
+    // Same meanings as the CLOSE fields above, tuned separately for this wheel.
     @Sorter(sort = 14) public static double FAR_kP = 0.0005; // NECTAR starting gain — tune on robot
     @Sorter(sort = 15) public static double FAR_kI = 0.0005;
     @Sorter(sort = 16) public static double FAR_kD = 0.0;
@@ -89,6 +122,10 @@ public class FlywheelController {
     @Sorter(sort = 24) public static double FAR_rpmTolerance = 50.0;
 
     // --- Target RPM presets ---
+    // Default close/far targets. NOTE: TeleOp sets its own targets
+    // (POLLEN_TARGET_RPM / NECTAR_TARGET_RPM in TeleOpBadWolf) — change the
+    // speed there for TeleOp. These values are what the AutoTune OpModes read,
+    // so keep them matching TeleOp or AutoTune tunes at the wrong speed.
     @Sorter(sort = 25) public static double closeRPM = 2360; // pollen target (was 1100 ticks/sec)
     @Sorter(sort = 26) public static double farRPM = 2890; // nectar target (was 1350 ticks/sec)
 
@@ -174,6 +211,8 @@ public class FlywheelController {
         this(shooter, null, telemetry, null);
     }
 
+    /** Sets the speed this wheel should hold, in RPM. 0 = stop.
+     *  Changing the target resets PID memory so stale error doesn't kick. */
     public void setTargetRpm(double rpm) {
         if (rpm != targetRpm) {
           //reset on setpoint changes
@@ -186,8 +225,11 @@ public class FlywheelController {
 
     public double getTargetRpm() { return targetRpm; }
 
+    /** True when the wheel is within the tolerance window of its target.
+     *  TeleOp uses this to decide when the gate may open. */
     public boolean isAtSpeed() {
         double tolerance = getActiveRpmTolerance();
+        // Error: positive = wheel too slow (add power), negative = too fast.
         double error = targetRpm - currentRpm;
         return Math.abs(error) <= tolerance;
     }
@@ -248,8 +290,16 @@ public class FlywheelController {
         return shouldUseFarCoefficients() ? FAR_rpmTolerance : CLOSE_rpmTolerance;
     }
 
+    /**
+     * THE control loop. Call this every TeleOp loop for each wheel.
+     * Each call: measure RPM -> compare to target -> compute power -> set motor.
+     * Power = feedforward (expected power for this speed, battery-compensated)
+     *       + kP * error + kI * accumulated error + kD * error change rate.
+     */
     public void update() {
-        // Check if we need to switch coefficient sets
+        // Which gain set applies depends on the target (see RPM_SWITCH_THRESHOLD).
+        // Switching sets resets the integral so old accumulated error from the
+        // other wheel's tuning doesn't kick the power.
         boolean shouldUseFar = shouldUseFarCoefficients();
         if (shouldUseFar != usingFarCoefficients) {
             // Reset integral when switching coefficient sets to prevent windup
@@ -258,6 +308,8 @@ public class FlywheelController {
             usingFarCoefficients = shouldUseFar;
         }
 
+        // dt = seconds since the last update() call. PID math needs real time,
+        // because loop speed varies.
         double dt = timer.seconds();
         if (dt <= 0) dt = 1e-3; // avoid div/0
 
@@ -268,6 +320,7 @@ public class FlywheelController {
 
         timer.reset();
 
+        // Error: positive = wheel too slow (add power), negative = too fast.
         double error = targetRpm - currentRpm;
 
         // Get active coefficients
@@ -281,29 +334,38 @@ public class FlywheelController {
         double activeFfReferenceVoltage = getActiveFfReferenceVoltage();
         double activeFfReferenceMaxTicksPerSec = getActiveFfReferenceMaxTicksPerSec();
 
-        // Integral with clamping
+        // Integral: accumulates error over time. If the wheel sits 30 RPM low
+        // forever, this keeps growing until kI * integral cancels the droop.
+        // Clamped so spin-up (huge error for ~1s) can't wind it up and overshoot.
         integralSum += error * dt;
         if (integralSum > activeIntegralLimit) integralSum = activeIntegralLimit;
         if (integralSum < -activeIntegralLimit) integralSum = -activeIntegralLimit;
 
-        // Derivative with low-pass on error change
+        // Derivative: how fast the error is changing, smoothed because raw
+        // encoder velocity jumps around. Only used if kD is non-zero.
         double rawDeriv = (error - lastError) / dt;
         double deriv = activeDerivativeAlpha * lastDerivativeEstimate + (1.0 - activeDerivativeAlpha) * rawDeriv;
         lastDerivativeEstimate = deriv;
 
-        // Dynamic feedforward based on battery voltage and measured max ticks/sec
+        // Feedforward: the power we EXPECT this speed to need, before PID fixes
+        // the leftover error. A motor's max speed scales with battery voltage,
+        // so maxTicksPerSec is scaled by live voltage — at 11 V the same target
+        // correctly gets more power than at 13 V. This term does most of the work;
+        // PID only trims. If shots are consistently weak/strong at every battery
+        // level, ffReferenceMaxTicksPerSec is the number to fix.
         double voltage = getBatteryVoltage();
         double maxTicksPerSec = (voltage / activeFfReferenceVoltage) * activeFfReferenceMaxTicksPerSec;
         if (maxTicksPerSec < 1e-3) maxTicksPerSec = 1e-3;
         double targetTicksPerSec = (targetRpm * TICKS_PER_REV) / 60.0;
         double ff = (targetTicksPerSec / maxTicksPerSec) * activeKf; // kF is a gain on the fraction
 
-        // PIDF output
+        // Total power = feedforward + P + I + D.
         double out = ff + (activeKp * error) + (activeKi * integralSum) + (activeKd * deriv);
 
         // Clamp to [-1, 1]
         out = Math.max(-1.0, Math.min(1.0, out));
 
+        // Shooter switched off (button released) = no power, wheel coasts down.
         if (!shooterOn) out = 0.0;
 
         // Optional power smoothing (alpha=1 => no smoothing)
@@ -351,6 +413,7 @@ public class FlywheelController {
         return 11.0; // fallback
     }
 
+    /** Reads the encoder velocity and converts ticks/sec -> RPM. */
     private double getCurrentRpm(double dtSeconds) {
         // Prefer built-in velocity if available; fallback to position diff
         double ticksPerSecond;
