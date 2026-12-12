@@ -76,6 +76,8 @@ abstract class FlywheelAutoTuneOpMode extends LinearOpMode {
         telemetry.addLine("Press START. The relay test runs automatically.");
         telemetry.update();
 
+        // INIT phase: nothing spins yet. This is when you may edit TuningConfig
+        // values on the Pulse dashboard; they are read once, right after START.
         waitForStart();
         if (isStopRequested()) return;
 
@@ -91,6 +93,10 @@ abstract class FlywheelAutoTuneOpMode extends LinearOpMode {
         // PIDMaster's relay timeout is checked against getRuntime(), which counts from INIT.
         resetRuntime();
 
+        // Run the test: relay oscillation first, then the feedforward sweep.
+        // While the sweep runs, average the battery voltage — the printed
+        // feedforward numbers are scaled from that voltage to 12 V, which is
+        // what lets FlywheelController compensate as the battery drains.
         double voltSum = 0;
         int voltCount = 0;
         while (opModeIsActive() && !pid.isTuningComplete()) {
@@ -106,6 +112,8 @@ abstract class FlywheelAutoTuneOpMode extends LinearOpMode {
             telemetry.update();
         }
 
+        // Test finished. Convert the winning candidate into FlywheelController
+        // units and print paste-ready lines (telemetry + robot log).
         List<String> paste = new ArrayList<>();
         if (pid.isTuningSuccessful()) {
             paste = pasteLines(pid.getSnapshot(), ticksPerRev,
@@ -121,6 +129,8 @@ abstract class FlywheelAutoTuneOpMode extends LinearOpMode {
                 telemetry.addLine();
                 telemetry.addLine("=== Paste into FlywheelController (also in the robot log, tag FlywheelAutoTune) ===");
                 for (String l : paste) telemetry.addLine(l);
+                // Hold A to live-test the tuned gains with the library's own
+                // controller before pasting. Release = motor stops.
                 if (gamepad1.a) {
                     telemetry.addLine();
                     for (String line : pid.liveTestStep(getRuntime())) telemetry.addLine(line);
@@ -133,6 +143,11 @@ abstract class FlywheelAutoTuneOpMode extends LinearOpMode {
         pid.stop();
     }
 
+    /**
+     * Builds the lines to paste over the CLOSE_/FAR_ fields in
+     * FlywheelController (or type into Panels). ffReferenceVoltage is always
+     * 12.0 from AutoTune — paste it too, it pairs with the max-ticks number.
+     */
     private List<String> pasteLines(JSONObject snap, double ticksPerRev, double vSweep) {
         List<String> out = new ArrayList<>();
         JSONArray candidates = snap.optJSONArray("candidates");
