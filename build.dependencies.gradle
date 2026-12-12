@@ -2,6 +2,7 @@ repositories {
     mavenCentral()
     google() // Needed for androidx
     maven { url 'https://repo.dairy.foundation/releases/'}
+    maven { url = "https://mymaven.bylazar.com/releases" } // Panels (live tuning dashboard)
 }
 
 dependencies {
@@ -16,5 +17,8 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.2.0'
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
+    // Panels: @Configurable live tuning used by FlywheelController (from MAINHORS26)
+    implementation "com.bylazar:configurables:1.0.5"
+    implementation 'com.bylazar:fullpanels:1.0.12'
 }
 
