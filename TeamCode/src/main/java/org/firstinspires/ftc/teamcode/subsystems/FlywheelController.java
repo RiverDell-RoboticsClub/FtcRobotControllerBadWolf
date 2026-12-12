@@ -21,7 +21,10 @@ package org.firstinspires.ftc.teamcode.subsystems;
  *   FAR   set = NECTAR wheel   (target 2890 RPM, above the switch threshold)
  * so each wheel can be tuned independently live in Panels (@Configurable).
  *
- * TUNING (do this on the robot, feedforward FIRST):
+ * TUNING: run the FtcAutoTune OpModes first ("AutoTune Pollen Flywheel" /
+ * "AutoTune Nectar Flywheel", group Tuning) — they measure Ku/Tu and the feedforward
+ * on the real wheel and print paste-ready CLOSE_/FAR_ gain lines. Manual fallback:
+ * TUNING BY HAND (do this on the robot, feedforward FIRST):
  *   1. Measure true max velocity: full power, note ticks/sec + battery volts.
  *      Set ffReferenceMaxTicksPerSec to the measured max (~2550 expected from
  *      the old kV tuning) and ffReferenceVoltage to the voltage during the
