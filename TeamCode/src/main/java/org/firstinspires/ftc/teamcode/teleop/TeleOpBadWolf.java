@@ -161,6 +161,12 @@ public class TeleOpBadWolf extends LinearOpMode {
 
         boolean isA = false;
 
+        // Loop timer: measures how long one full TeleOp loop takes.
+        // Faster loops = the flywheel PIDF reacts sooner. Healthy is under
+        // ~20 ms (50+ loops/sec). If it climbs, something in the loop is slow
+        // (usually too much telemetry or a blocking call).
+        ElapsedTime loopTimer = new ElapsedTime();
+
         // Timers tracking how long each wheel has continuously held at-speed.
         ElapsedTime pollenAtSpeedTimer = new ElapsedTime();
         ElapsedTime nectarAtSpeedTimer = new ElapsedTime();
@@ -250,6 +256,13 @@ public class TeleOpBadWolf extends LinearOpMode {
             }
 
             // --- 7. Telemetry ---
+            // Loop time first: milliseconds for the last full loop, and loops
+            // per second (Hz). Watch this while tuning — PID gains assume a
+            // reasonably fast, steady loop.
+            double loopMs = loopTimer.milliseconds();
+            loopTimer.reset();
+            telemetry.addData("Loop Time", "%.1f ms (%.0f Hz)", loopMs,
+                    loopMs > 0 ? 1000.0 / loopMs : 0);
             // Watch Current RPM vs Target RPM while tuning: steady offset =
             // feedforward/integral issue, wobbling around target = kP too high.
             telemetry.addData("Pollen Target RPM", "%.0f", pollenController.getTargetRpm());
