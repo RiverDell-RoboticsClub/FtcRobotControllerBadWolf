@@ -6,7 +6,13 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 
-@TeleOp
+/**
+ * OLD manual flywheel tuning test (nectar wheel, raw kS/kV/kP power).
+ * Superseded by the AutoTune OpModes (group "Tuning"), which measure the
+ * gains automatically. Kept for reference / hand-checking.
+ * Buttons: B release = kS +0.001, A release = kP +0.00001, Y release = kP +0.0001.
+ */
+@TeleOp(name = "TuningTestingFlywheels (old)", group = "Tuning")
 public class TuningTestingFlywheels extends LinearOpMode {
 
     private DcMotorEx flywheel;
@@ -81,7 +87,8 @@ public class TuningTestingFlywheels extends LinearOpMode {
                     + (kV * targetVelocity)
                     + (kP * (targetVelocity - currentVelocity));
 
-            flywheel.setPower(power);
+            // Clamp to legal motor power; button-mashing kP up could exceed 1.
+            flywheel.setPower(Math.max(-1.0, Math.min(1.0, power)));
 
         }
 
