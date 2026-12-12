@@ -1,23 +1,15 @@
 package org.firstinspires.ftc.teamcode;
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.hardwareMap;
 import static org.firstinspires.ftc.teamcode.MyTeamUtil.drive;
-import static org.firstinspires.ftc.teamcode.MyTeamUtil.move_servos;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.GyroSensor;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import com.pedropathing.follower.Follower;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-import java.util.Base64;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Timer;
-import java.util.TimerTask;
 
 @Autonomous(name = "Autonomous Geetha", group = "Robot")
 public class AutonomousGeetha extends LinearOpMode {
@@ -45,10 +37,12 @@ public class AutonomousGeetha extends LinearOpMode {
         flowerServo1 = hardwareMap.get(Servo.class, "flower_servo_1");
         flowerServo2 = hardwareMap.get(Servo.class, "flower_servo_2");
 
+        // Directions MUST match TeleOpBadWolf, or "forward" here is not the
+        // same forward the driver gets. (These were different before — fixed.)
         frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        backLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         wheel_motors.add(frontLeftMotor);
         wheel_motors.add(backLeftMotor);
@@ -65,6 +59,9 @@ public class AutonomousGeetha extends LinearOpMode {
         waitForStart();
 
         // Run Auto if stop was not pressed.
+        // WARNING: this sets full forward power and never stops on its own —
+        // the robot drives until the auto period ends or STOP is pressed.
+        // For a timed drive, see ForwardOneSecondAuto.
         if (opModeIsActive()) {
             drive(0, 1, 0, wheel_motors);
         }
