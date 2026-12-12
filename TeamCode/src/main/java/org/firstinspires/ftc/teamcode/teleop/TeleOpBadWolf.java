@@ -22,7 +22,30 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelController;
 import java.util.List;
 import java.util.ArrayList;
 
-//hello
+/**
+ * Bad Wolf TeleOp.
+ *
+ * CONTROLS:
+ *   Gamepad 1 (driver):  left stick = drive/strafe, right stick X = turn
+ *                        right/left trigger = intake in/out
+ *                        left/right bumper = pollen transfer
+ *                        A (release) = flower servos
+ *   Gamepad 2 (operator): HOLD Y = spin pollen flywheel (2360 RPM)
+ *                        HOLD X = spin nectar flywheel (2890 RPM)
+ *                        left stick Y = nectar hood, right stick Y = pollen hood
+ *
+ * FLYWHEELS: each wheel is run by a FlywheelController (custom PIDF loop from
+ * MAINHORS26), NOT the hub's setVelocity(). The gate in front of each wheel
+ * opens by itself once that wheel is at speed — the operator just holds the
+ * button. To change shot speed, edit POLLEN_TARGET_RPM / NECTAR_TARGET_RPM
+ * below (and keep closeRPM/farRPM in FlywheelController matching, AutoTune
+ * reads those). To change how well the speed is HELD, tune the gains in
+ * FlywheelController — or run the AutoTune OpModes (group "Tuning") and
+ * paste the numbers they print.
+ *
+ * Loop order matters and is numbered in the code: inputs -> targets -> drive
+ * -> flywheel loops -> gates -> intake/transfer -> hoods -> telemetry.
+ */
 @TeleOp (name = "TeleOpBadWolf")
 public class TeleOpBadWolf extends LinearOpMode {
     private List<DcMotor> wheel_motors = new ArrayList<>();
@@ -52,12 +75,16 @@ public class TeleOpBadWolf extends LinearOpMode {
     private FlywheelController pollenController;
     private FlywheelController nectarController;
 
+    // ===== CHANGE SHOT SPEED HERE =====
     // Flywheel target speeds in RPM (same speeds as before, converted from
     // ticks/sec at 28 ticks/rev: 1100 tps = 2357 RPM, 1350 tps = 2893 RPM).
+    // Pollen must stay BELOW 2600 and nectar at/above it, or the wheels swap
+    // gain sets (see RPM_SWITCH_THRESHOLD in FlywheelController).
     private static final double POLLEN_TARGET_RPM = 2360;
     private static final double NECTAR_TARGET_RPM = 2890;
 
-    // Gate servo positions (unchanged from before).
+    // Gate servo positions (unchanged from before). If a gate opens when it
+    // should be closed (or the reverse), swap these two numbers.
     private static final double GATE_OPEN_POSITION = 0;
     private static final double GATE_CLOSED_POSITION = 1;
 
@@ -95,7 +122,9 @@ public class TeleOpBadWolf extends LinearOpMode {
         nectar_flywheel.setDirection(DcMotorEx.Direction.FORWARD);
         pollen_flywheel.setDirection(DcMotorEx.Direction.FORWARD);
 
-        // Battery voltage sensor, used by the controllers to compensate
+        // Battery voltage sensor: the controllers read live voltage every loop
+        // and scale feedforward power with it, so shot speed stays the same at
+        // 11 V as at 13 V. If this sensor is missing, they assume 11 V.
         // feedforward as the battery drops during a match.
         VoltageSensor batteryVoltage = null;
         if (hardwareMap.voltageSensor.iterator().hasNext()) {
@@ -171,6 +200,11 @@ public class TeleOpBadWolf extends LinearOpMode {
             nectarController.update();
 
             // --- 4. Gates: open only on a held at-speed, close otherwise ---
+            // The timer starts the first loop the wheel enters the +/-50 RPM
+            // window. Gate opens only if it STAYS in the window for the full
+            // dwell time — passing through the window while ramping up does
+            // not count. A shot knocks speed out of the window, the gate
+            // closes, and it reopens only after recovery + dwell again.
             boolean pollenAtSpeed = spinPollen && pollenController.isAtSpeed();
             if (pollenAtSpeed && !pollenWasAtSpeed) {
                 pollenAtSpeedTimer.reset();
@@ -202,6 +236,8 @@ public class TeleOpBadWolf extends LinearOpMode {
             }
 
             // --- 6. Hood servos (now clamped to [0, 1]) ---
+            // Holding the stick nudges the hood 0.01 per loop. Range.clip keeps
+            // the commanded position inside the servo's legal 0..1 range.
             if (gamepad2.left_stick_y > 0) {
                 nectarHood.setPosition(Range.clip(nectarHood.getPosition() + 0.01, 0, 1));
             } else if (gamepad2.left_stick_y < 0) {
@@ -214,6 +250,8 @@ public class TeleOpBadWolf extends LinearOpMode {
             }
 
             // --- 7. Telemetry ---
+            // Watch Current RPM vs Target RPM while tuning: steady offset =
+            // feedforward/integral issue, wobbling around target = kP too high.
             telemetry.addData("Pollen Target RPM", "%.0f", pollenController.getTargetRpm());
             telemetry.addData("Pollen Current RPM", "%.0f", pollenController.getCurrentRPM());
             telemetry.addData("Pollen At Speed", pollenAtSpeed);
