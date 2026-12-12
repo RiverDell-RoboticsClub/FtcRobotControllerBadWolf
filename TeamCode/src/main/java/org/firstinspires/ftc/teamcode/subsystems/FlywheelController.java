@@ -160,7 +160,7 @@ public class FlywheelController {
     // legacy controls
     private boolean shooterOn = true;
     private boolean lastAtTarget = false;
-    private boolean justReachedTargetFlag = false; //ok dude what
+    private boolean justReachedTargetFlag = false;
     private boolean leftTriggerLast = false;
     private double savedTargetBeforeTrigger = -1.0;
     private boolean savedShooterOnBeforeTrigger = false;
@@ -202,7 +202,7 @@ public class FlywheelController {
         this(shooter, null, telemetry, voltageSensor);
     }
 
-//legacy compatablity
+// Legacy constructors kept so old call sites still compile.
     public FlywheelController(DcMotor shooter, DcMotor shooter2, Telemetry telemetry) {
         this(shooter, shooter2, telemetry, null);
     }
@@ -238,7 +238,6 @@ public class FlywheelController {
      * Determines whether to use FAR or CLOSE coefficients based on target RPM.
      * @return true if using FAR coefficients, false if using CLOSE coefficients
      *
-     * not possible
      */
     private boolean shouldUseFarCoefficients() {
         return targetRpm >= RPM_SWITCH_THRESHOLD;
@@ -272,7 +271,6 @@ public class FlywheelController {
     private double getActiveRpmFilterAlpha() {
         return shouldUseFarCoefficients() ? FAR_rpmFilterAlpha : CLOSE_rpmFilterAlpha;
     }
-    //ig bro
 
     private double getActivePowerSmoothingAlpha() {
         return shouldUseFarCoefficients() ? FAR_powerSmoothingAlpha : CLOSE_powerSmoothingAlpha;
