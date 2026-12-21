@@ -1,3 +1,4 @@
+/*
 package org.firstinspires.ftc.teamcode;
 import static org.firstinspires.ftc.teamcode.MyTeamUtil.drive;
 
@@ -75,4 +76,4 @@ public class BlanBAuto extends LinearOpMode {
     }
 }
 
-//hello
+*/
