@@ -1,3 +1,4 @@
+/*
 package org.firstinspires.ftc.teamcode.teleop.tests;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -22,12 +23,12 @@ public class TuningTestingFlywheels extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        flywheel = hardwareMap.get(DcMotorEx.class, "flywheel_motor_nectar");
+        flywheel = hardwareMap.get(DcMotorEx.class, "nectarShooter");
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        double kS = 0.044;
-        double kV = 0.0003665;
+        double kS = 0;
+        double kV = 0;
 
         //kV = 0.000365
         //kV = 0.000368
@@ -87,3 +88,4 @@ public class TuningTestingFlywheels extends LinearOpMode {
 
     }
 }
+ */

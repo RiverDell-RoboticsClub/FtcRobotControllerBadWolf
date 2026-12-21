@@ -50,13 +50,13 @@ public class MyTeamUtil {
         motor.setPower(power);
     }
 
-    static public void all_the_if_statements(DcMotorEx motor, boolean gamepad_condition_one, boolean gamepad_condition_two) {
+    static public void all_the_if_statements(DcMotorEx motor, boolean gamepad_condition_one, boolean gamepad_condition_two, DcMotorSimple.Direction direction1, DcMotorSimple.Direction direction2) {
         if (gamepad_condition_one && !gamepad_condition_two) {
-            motor_direction_and_power(motor, DcMotorSimple.Direction.REVERSE, 1);
+            motor_direction_and_power(motor, direction1, 1);
         } else if (gamepad_condition_two && !gamepad_condition_one) {
-            motor_direction_and_power(motor, DcMotorSimple.Direction.FORWARD, 1);
+            motor_direction_and_power(motor, direction2, 1);
         } else if (!gamepad_condition_one && !gamepad_condition_two) {
-            motor_direction_and_power(motor, DcMotorSimple.Direction.FORWARD, 0);
+            motor_direction_and_power(motor, direction2, 0);
         }
     }
 

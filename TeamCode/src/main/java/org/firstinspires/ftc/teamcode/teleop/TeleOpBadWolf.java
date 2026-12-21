@@ -1,4 +1,5 @@
 //This imports all the ftc commands and stuff
+/*
 package org.firstinspires.ftc.teamcode.teleop;
 
 //This is to import the teleop and opMode stuff
@@ -13,8 +14,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
-
-import org.firstinspires.ftc.teamcode.FlywheelAdvanced.Flywheel;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -41,7 +40,6 @@ public class TeleOpBadWolf extends LinearOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
-    /*
         nectar_flywheel.kS = 0.066;
         nectar_flywheel.kV = 0.0003665;
         nectar_flywheel.kP = 0.00052;
@@ -49,10 +47,9 @@ public class TeleOpBadWolf extends LinearOpMode {
         pollen_flywheel.kS = 0.12;
         pollen_flywheel.kV = 0.0003656;
         pollen_flywheel.kP = 0.000004;
-    */
 
-        Flywheel flywheel_pollen = new Flywheel(0.12, 0.0003656, 0.000004, hardwareMap.get(DcMotorEx.class, "pollenShooter"), hardwareMap.get(Servo.class, "gate_pollen"), 0, 1, 0);
-        Flywheel flywheel_nectar = new Flywheel(0.066, 0.0003665, 0.00052, hardwareMap.get(DcMotorEx.class, "nectarShooter"), hardwareMap.get(Servo.class, "gate_nectar"), 0.5, 1, 0);
+        Flywheel flywheel_pollen = new Flywheel(0.12, 0.00043, 0.00004, hardwareMap.get(DcMotorEx.class, "pollenShooter"), hardwareMap.get(Servo.class, "gate_pollen"), 0, 1, 0);
+        Flywheel flywheel_nectar = new Flywheel(0.069, 0.00036, 0.0003, hardwareMap.get(DcMotorEx.class, "nectarShooter"), hardwareMap.get(Servo.class, "gate_nectar"), 0.25, 1, 0);
 
         frontLeftMotor = hardwareMap.get(DcMotor.class, "frontLeft");
         backLeftMotor = hardwareMap.get(DcMotor.class, "backLeft");
@@ -91,24 +88,37 @@ public class TeleOpBadWolf extends LinearOpMode {
 
         boolean isA = false;
         boolean isA2 = false;
+        boolean isDPadUp = false;
+        boolean isDPadDown = false;
+        boolean isDPadLeft = false;
+        boolean isDPadRight = false;
 
-        waitForStart();
+        waitForStart();                  
 
         if (isStopRequested()) return;
 
         while (opModeIsActive()) {
 
+            telemetry.addData("Pollen velocity", flywheel_pollen.flywheel_motor.getVelocity());
+            telemetry.addData("Nectar velocity", flywheel_nectar.flywheel_motor.getVelocity());
+
             boolean wasA = isA;
             isA = gamepad1.a;
 
             boolean wasA2 = isA2;
-            isA2 = gamepad2.b;
+            isA2 = gamepad2.a;
 
-            telemetry.addData("Pollen Velocity", flywheel_pollen.flywheel_motor.getVelocity());
-            telemetry.addData("Nectar Velocity", flywheel_nectar.flywheel_motor.getVelocity());
-            telemetry.addData("pollen hood pos", flywheel_pollen.gate.getPosition());
-            telemetry.addData("nectar hood pos", position);
-            telemetry.update();
+            boolean wasDPadUp = isDPadUp;
+            isDPadUp = gamepad2.dpad_up;
+
+            boolean wasDPadDown = isDPadDown;
+            isDPadDown = gamepad2.dpad_down;
+
+            boolean wasDPadLeft = isDPadLeft;
+            isDPadLeft = gamepad2.dpad_left;
+
+            boolean wasDPadRight = isDPadRight;
+            isDPadRight = gamepad2.dpad_right;
 
             flywheel_nectar.currentVelocity = flywheel_nectar.flywheel_motor.getVelocity();
             flywheel_pollen.currentVelocity = flywheel_pollen.flywheel_motor.getVelocity();
@@ -120,14 +130,16 @@ public class TeleOpBadWolf extends LinearOpMode {
 
             drive(horizontal_value, vertical_value, spin_amount, wheel_motors);
 
-            flywheel_nectar.flywheel_motor.setVelocity(flywheel_nectar.targetVelocity);
-            flywheel_pollen.flywheel_motor.setVelocity(flywheel_pollen.targetVelocity);
+            flywheel_nectar.shoot(telemetry);
+            flywheel_pollen.shoot(telemetry);
 
-            flywheel_nectar.openGate(telemetry);
-            flywheel_pollen.openGate(telemetry);
+            telemetry.update();
 
-            all_the_if_statements(intakeMotor, gamepad1.right_trigger_pressed, gamepad1.left_trigger_pressed);
-            all_the_if_statements(pollenTransferMotor, gamepad1.left_bumper, gamepad1.right_bumper);
+            flywheel_nectar.openGate();
+            flywheel_pollen.openGate();
+
+            all_the_if_statements(intakeMotor, gamepad1.right_trigger_pressed, gamepad1.left_trigger_pressed, DcMotorSimple.Direction.FORWARD, DcMotorSimple.Direction.REVERSE);
+            all_the_if_statements(pollenTransferMotor, gamepad1.left_bumper, gamepad1.right_bumper, DcMotorSimple.Direction.REVERSE, DcMotorSimple.Direction.FORWARD);
 
 
             if (wasA && !isA) {
@@ -139,14 +151,26 @@ public class TeleOpBadWolf extends LinearOpMode {
                 flywheel_nectar.targetVelocity = 0;
                 flywheel_nectar.gate.setPosition(flywheel_nectar.gate_closed_position);
             }
-            //h
+
+            if (wasDPadUp && !isDPadUp) {
+                flywheel_nectar.targetVelocity = flywheel_nectar.targetVelocity + 20;
+            }
+            if (wasDPadDown && !isDPadDown) {
+                flywheel_nectar.targetVelocity = flywheel_nectar.targetVelocity - 20;
+            }
+            if (wasDPadRight && !isDPadRight) {
+                flywheel_pollen.targetVelocity = flywheel_pollen.targetVelocity + 20;
+            }
+            if (wasDPadLeft && !isDPadLeft) {
+                flywheel_pollen.targetVelocity = flywheel_pollen.targetVelocity - 20;
+            }
 
             if (wasA2 && !isA2) {
-                nectarHood.setPosition(-0.76);
+                nectarHood.setPosition(0.24);
             }
 
             if (gamepad2.y) {
-                flywheel_pollen.targetVelocity = 1100;
+                flywheel_pollen.targetVelocity = 1200;
             } else {
                 flywheel_pollen.targetVelocity = 0;
                 flywheel_pollen.gate.setPosition(flywheel_pollen.gate_closed_position);
@@ -168,3 +192,4 @@ public class TeleOpBadWolf extends LinearOpMode {
         }
     }
 }
+*/
