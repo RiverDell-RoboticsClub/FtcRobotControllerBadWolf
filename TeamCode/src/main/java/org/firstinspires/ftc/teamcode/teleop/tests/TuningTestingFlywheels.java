@@ -5,6 +5,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
+import org.firstinspires.ftc.teamcode.FlywheelAdvanced.FlywheelPID;
+
 
 @TeleOp
 public class TuningTestingFlywheels extends LinearOpMode {
@@ -26,17 +28,9 @@ public class TuningTestingFlywheels extends LinearOpMode {
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        double kS = 0.044;
-        double kV = 0.0003665;
+        FlywheelPID flywheel = new FlywheelPID(1500, 0, 0, 0);
 
-        //kV = 0.000365
-        //kV = 0.000368
-        //kV =
-        double kP = 0;
 
-        double power = 0;
-
-        double targetVelocity = 1350;
         telemetry.addLine("Flywheel PID Ready");
         telemetry.update();
 
@@ -50,40 +44,27 @@ public class TuningTestingFlywheels extends LinearOpMode {
             wasB = isB;
             isB = gamepad1.b;
 
-            double currentVelocity = flywheel.getVelocity();
-            telemetry.addData("Power", power);
-            telemetry.addData("Velocity", currentVelocity);
-            telemetry.addData("Velocity constant", kV * 1000);
-            telemetry.addData("Static constant", kS);
-            telemetry.addData("Proportional constant", kP * 100);
-            if (currentVelocity != 0) {
-                telemetry.addData("Static constant achieved", kS);
-            }
-            telemetry.update();
-
 
             if (!isB && wasB) {
-                kS = kS + 0.001;
+                flywheel.increasekD(0.00001);
             }
 
             if (!isA && wasA) {
-                kP = kP + 0.00001;
+                flywheel.increasekP(0.00001);
             }
             // double power = controller.update(targetVelocity, currentVelocity);
             wasY = isY;
             isY = gamepad1.y;
 
             if (!isY && wasY) {
-                kP  = kP + 0.0001;
+                flywheel.increasekI(0.00001);
             }
 
-            power = (kS * Math.signum(targetVelocity))
-                    + (kV * targetVelocity)
-                    + (kP * (targetVelocity - currentVelocity));
-
-            flywheel.setPower(power);
+            telemetry.addData("Power", flywheel.getOutput(System.nanoTime(), flywheel.flywheel_motor.getVelocity()));
+            telemetry.addData("Current RPM", flywheel.flywheel_motor.getVelocity());
+            telemetry.update();
+            flywheel.useOutput(System.nanoTime(), flywheel.flywheel_motor.getVelocity());
 
         }
-
     }
 }
