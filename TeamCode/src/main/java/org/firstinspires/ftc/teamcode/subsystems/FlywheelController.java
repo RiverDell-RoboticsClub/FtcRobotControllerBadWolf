@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+/*
 
 
 import com.bylazar.configurables.annotations.Configurable;
@@ -320,7 +321,7 @@ public class FlywheelController {
 
      * not possible
 
-     */
+
 
     private boolean shouldUseFarCoefficients() {
 
@@ -692,21 +693,20 @@ public class FlywheelController {
 
 
 
-    /**
+
 
      * Returns true if currently using FAR coefficients, false if using CLOSE coefficients.
 
-     */
+
 
     public boolean isUsingFarCoefficients() { return usingFarCoefficients; }
 
 
 
-    /**
+
 
      * Returns the current RPM switch threshold.
 
-     */
 
     public double getRpmSwitchThreshold() { return RPM_SWITCH_THRESHOLD; }
 
@@ -728,7 +728,7 @@ public class FlywheelController {
 
 
 
-    /**
+
 
      * Preserve the left-trigger behavior from the prior controller:
 
@@ -746,7 +746,7 @@ public class FlywheelController {
 
      * press.
 
-     */
+
 
     public void handleLeftTrigger(boolean leftTriggerNow) {
 
@@ -819,3 +819,4 @@ public class FlywheelController {
     }
 
 }
+ */
