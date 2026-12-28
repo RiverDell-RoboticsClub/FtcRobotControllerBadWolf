@@ -61,7 +61,6 @@ public class Flywheel {
             telemetry.addData("Gate status", "should be open");
         }
     }
-
     public void turn_to_target(List<Double> robot_cor, List<Double> target_cor) {
         double angle = Math.atan(target_cor.get(0) - robot_cor.get(0)) / (target_cor.get(1) - robot_cor.get(1));
         turrets.get((int) ((Math.floor(angle / 180) + 1) % 2)).setPosition((angle % 180) / 180);
