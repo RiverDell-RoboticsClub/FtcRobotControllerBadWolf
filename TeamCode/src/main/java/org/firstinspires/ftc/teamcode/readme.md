@@ -1,131 +1,67 @@
-## TeamCode Module
+# Bad Wolf robot code (team 6980)
 
-Welcome!
+This robot collects pollen and shoots it into the hive. A turret aims the shooter by itself.
 
-This module, TeamCode, is the place where you will write/paste the code for your team's
-robot controller App. This module is currently empty (a clean slate) but the
-process for adding OpModes is straightforward.
+## Where things are
 
-## Creating your own OpModes
+| Folder or file | What is in it |
+|---|---|
+| `config/` | **Start here.** Every name, speed and servo position |
+| `teleop/` | The driver program: what each button does |
+| `auto/` | The autonomous program |
+| `statemachine/` | Decides what the robot is doing now: idle, intaking, shooting, aiming |
+| `subsystems/` | One file for each part: drivetrain, intake, gate, hood, turret, shooter |
+| `robot/` | `Robot.java` finds all the hardware and holds all the parts |
+| `aim/` | The math that points the turret at the hive |
+| `pedro/` | Pedro Pathing setup and its tuners |
+| `tests/` | Small programs for checking the robot in the pit |
+| `tuning/` | Shooter Auto Tune. `tuning/shooter/` is the complicated part: **you never need to open it** |
+| `CONTROL-HUB-WIRING.md`, `EXPANSION-HUB-WIRING.md` | Device names and ports |
 
-The easiest way to create your own OpMode is to copy a Sample OpMode and make it your own.
+## I want to change...
 
-Sample opmodes exist in the FtcRobotController module.
-To locate these samples, find the FtcRobotController module in the "Project/Android" tab.
+| What | Where |
+|---|---|
+| A motor or servo name | `config/RobotConstants.java`, `Names` |
+| Which way a motor or servo turns | `config/RobotConstants.java`, the `_DIRECTION` lines |
+| Gate, hood or flower bar positions | `config/RobotConstants.java`, `Gate`, `Hood`, `FlowerBar` |
+| Shooting speed or idle speed | `config/RobotConstants.java`, `Shooter`: `SHOOT_RPM`, `IDLE_RPM` |
+| Shooter tuning numbers | `config/ShooterGains.java` (Shooter Auto Tune finds them) |
+| What a button does | `teleop/TeleOpBadWolf.java` |
+| What happens while shooting | `statemachine/RobotStateMachine.java` |
 
-Expand the following tree elements:
- FtcRobotController/java/org.firstinspires.ftc.robotcontroller/external/samples
+Comments marked **CHECK** or **MEASURE** are guesses. Confirm them on the real robot.
 
-### Naming of Samples
+## First time on the robot
 
-To gain a better understanding of how the samples are organized, and how to interpret the
-naming system, it will help to understand the conventions that were used during their creation.
+Do these in order. Keep hands clear, and put the robot on blocks for steps 1, 2 and 4.
 
-These conventions are described (in detail) in the sample_conventions.md file in this folder.
+1. **Hardware Check**: shows any missing device and runs one motor at a time. Fix wrong names and directions.
+2. **Turret Setup**: test the left servo alone, then the right one alone. Both must turn the turret the
+   same way before you run them together. If they fight each other, press STOP right away.
+3. **Pedro tuners**, on the floor with open space: 1. Mecanum, 2. Pinpoint, 3. Foresight.
+   Copy the Mecanum directions into `config/RobotConstants.java`, `Drive`, and the other two results
+   into `pedro/Constants.java`.
+4. **Shooter Auto Tune**: full battery, no pollen in the robot. The flywheel starts as soon as you press
+   PLAY. When it says PASS, copy its numbers into `config/ShooterGains.java`.
+5. **TeleOpBadWolf**: drive.
 
-To summarize: A range of different samples classes will reside in the java/external/samples.
-The class names will follow a naming convention which indicates the purpose of each class.
-The prefix of the name will be one of the following:
+## Controls
 
-Basic:  	This is a minimally functional OpMode used to illustrate the skeleton/structure
-            of a particular style of OpMode.  These are bare bones examples.
+Before pressing start: d-pad left picks RED, d-pad right picks BLUE.
 
-Sensor:    	This is a Sample OpMode that shows how to use a specific sensor.
-            It is not intended to drive a functioning robot, it is simply showing the minimal code
-            required to read and display the sensor values.
-
-Robot:	    This is a Sample OpMode that assumes a simple two-motor (differential) drive base.
-            It may be used to provide a common baseline driving OpMode, or
-            to demonstrate how a particular sensor or concept can be used to navigate.
-
-Concept:	This is a sample OpMode that illustrates performing a specific function or concept.
-            These may be complex, but their operation should be explained clearly in the comments,
-            or the comments should reference an external doc, guide or tutorial.
-            Each OpMode should try to only demonstrate a single concept so they are easy to
-            locate based on their name.  These OpModes may not produce a drivable robot.
-
-After the prefix, other conventions will apply:
-
-* Sensor class names are constructed as:    Sensor - Company - Type
-* Robot class names are constructed as:     Robot - Mode - Action - OpModetype
-* Concept class names are constructed as:   Concept - Topic - OpModetype
-
-Once you are familiar with the range of samples available, you can choose one to be the
-basis for your own robot.  In all cases, the desired sample(s) needs to be copied into
-your TeamCode module to be used.
-
-This is done inside Android Studio directly, using the following steps:
-
- 1) Locate the desired sample class in the Project/Android tree.
-
- 2) Right click on the sample class and select "Copy"
-
- 3) Expand the  TeamCode/java folder
-
- 4) Right click on the org.firstinspires.ftc.teamcode folder and select "Paste"
-
- 5) You will be prompted for a class name for the copy.
-    Choose something meaningful based on the purpose of this class.
-    Start with a capital letter, and remember that there may be more similar classes later.
-
-Once your copy has been created, you should prepare it for use on your robot.
-This is done by adjusting the OpMode's name, and enabling it to be displayed on the
-Driver Station's OpMode list.
-
-Each OpMode sample class begins with several lines of code like the ones shown below:
-
-```
- @TeleOp(name="Template: Linear OpMode", group="Linear Opmode")
- @Disabled
-```
-
-The name that will appear on the driver station's "opmode list" is defined by the code:
- ``name="Template: Linear OpMode"``
-You can change what appears between the quotes to better describe your opmode.
-The "group=" portion of the code can be used to help organize your list of OpModes.
-
-As shown, the current OpMode will NOT appear on the driver station's OpMode list because of the
-  ``@Disabled`` annotation which has been included.
-This line can simply be deleted , or commented out, to make the OpMode visible.
-
-
-
-## ADVANCED Multi-Team App management:  Cloning the TeamCode Module
-
-In some situations, you have multiple teams in your club and you want them to all share
-a common code organization, with each being able to *see* the others code but each having
-their own team module with their own code that they maintain themselves.
-
-In this situation, you might wish to clone the TeamCode module, once for each of these teams.
-Each of the clones would then appear along side each other in the Android Studio module list,
-together with the FtcRobotController module (and the original TeamCode module).
-
-Selective Team phones can then be programmed by selecting the desired Module from the pulldown list
-prior to clicking to the green Run arrow.
-
-Warning:  This is not for the inexperienced Software developer.
-You will need to be comfortable with File manipulations and managing Android Studio Modules.
-These changes are performed OUTSIDE of Android Studios, so close Android Studios before you do this.
- 
-Also.. Make a full project backup before you start this :)
-
-To clone TeamCode, do the following:
-
-Note: Some names start with "Team" and others start with "team".  This is intentional.
-
-1)  Using your operating system file management tools, copy the whole "TeamCode"
-    folder to a sibling folder with a corresponding new name, eg: "Team0417".
-
-2)  In the new Team0417 folder, delete the TeamCode.iml file.
-
-3)  the new Team0417 folder, rename the "src/main/java/org/firstinspires/ftc/teamcode" folder
-    to a matching name with a lowercase 'team' eg:  "team0417".
-
-4)  In the new Team0417/src/main folder, edit the "AndroidManifest.xml" file, change the line that contains
-         package="org.firstinspires.ftc.teamcode"
-    to be
-         package="org.firstinspires.ftc.team0417"
-
-5)  Add:    include ':Team0417' to the "/settings.gradle" file.
-    
-6)  Open up Android Studios and clean out any old files by using the menu to "Build/Clean Project""
+| Button | Gamepad | What it does |
+|---|---|---|
+| Left stick | 1 | Drive |
+| Right stick, left and right | 1 | Turn |
+| Right trigger | 1 or 2 | Intake |
+| Left trigger | 1 | Outtake. In MANUAL: hold to turn the whole robot to face the hive |
+| Y | 1 or 2 | Spin up and shoot. Press again to cancel |
+| B | 1 or 2 | Open or close the gate |
+| X, hold | 1 or 2 | Reset the position (robot pushed into its corner) and center the turret |
+| X, double tap | 1 or 2 | MANUAL on or off (turret locked straight ahead) |
+| Left / right bumper | 1 or 2 | Nudge the turret left / right |
+| D-pad left / right | 1 or 2 | Shooting speed down / up |
+| D-pad down | 1 or 2 | Shooter off / on |
+| D-pad up | 1 or 2 | Flower bar up / down |
+| Right stick, up and down | 2 | Move the hood |

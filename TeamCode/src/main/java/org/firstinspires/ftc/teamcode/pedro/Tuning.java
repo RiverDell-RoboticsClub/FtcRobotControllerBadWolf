@@ -1,9 +1,5 @@
-
 package org.firstinspires.ftc.teamcode.pedro;
 
-import com.pedropathing.revhub.drivetrains.Mecanum;
-import com.pedropathing.revhub.localizers.PinpointLocalizer;
-import com.pedropathing.revhub.localizers.TwoWheelLocalizer;
 import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.Tuner;
 
@@ -11,52 +7,35 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
-import org.firstinspires.ftc.teamcode.pedro.procedures.TwoWheelTuner;
 
+/**
+ * The Pedro auto-tuners, as listed on the tuning web page. Run them in number order.
+ * Constants.java has a marked place for each result. Build and install again after each one.
+ */
+public final class Tuning {
+    private Tuning() { }
 
-public class Tuning {
-    //Automatic Mecanum Drive Identification (FIRST)
-    //https://pedropathing.com/docs/pathing/tuning/drivetrain/mecanum
-
-    @Tuner
+    /** Which way each drive motor spins. Copy the directions into RobotConstants.Drive. */
+    @Tuner(name = "1. Mecanum Tuner")
     public static Procedure mecanumTuner() {
         return new MecanumTuner();
     }
 
-/*
-    @Tuner
-    public static Procedure tests() {
-        return null;
-    }
-
-*/
-    //Automatic newpinpoint tuning
-    //https://pedropathing.com/docs/pathing/tuning/localization/pinpoint
-
-/*
-    @Tuner
+    /** Odometry pod directions and offsets. Choose SWING_ARM pods. */
+    @Tuner(name = "2. Pinpoint Tuner")
     public static Procedure pinpointTuner() {
         return new PinpointTuner();
     }
-*/
 
-
-    //for two wheel
-    //https://pedropathing.com/docs/pathing/tuning/localization/two-wheel/
-    @Tuner
-    public static Procedure twoWheelTuner() {
-        return null;
-        // return new TwoWheelTuner();a
-    }
-
-
-
-    //Automatic Foresight Tuning (LAST)
-    //https://pedropathing.com/docs/pathing/tuning/foresight// //////
-/*
-    @Tuner
+    /** Speed, braking and heading. The robot drives itself, so give it plenty of room. */
+    @Tuner(name = "3. Foresight Tuner")
     public static Procedure foresightTuner() {
-        return new ForesightTuner((hardwareMap) -> new TwoWheelLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
+        return new ForesightTuner(Constants::createLocalizer, Constants::createDrivetrain);
     }
-*/
+
+    /** Checks the result. The tests that follow a path need the Foresight Tuner done first. */
+    @Tuner(name = "4. Tests")
+    public static Procedure tests() {
+        return new Tests(Constants::createDrivetrain, Constants::createLocalizer, Constants::createForesight);
+    }
 }

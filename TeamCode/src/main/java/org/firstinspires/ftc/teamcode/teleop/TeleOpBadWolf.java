@@ -1,178 +1,359 @@
-//This imports all the ftc commands and stuff
 package org.firstinspires.ftc.teamcode.teleop;
 
-//This is to import the teleop and opMode stuff
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.pedropathing.localization.Localizer;
+import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-//hlo
-import static org.firstinspires.ftc.teamcode.MyTeamUtil.all_the_if_statements;
-import static org.firstinspires.ftc.teamcode.MyTeamUtil.drive;
-import static org.firstinspires.ftc.teamcode.MyTeamUtil.move_servos;
-import static org.firstinspires.ftc.teamcode.MyTeamUtil.openMotorGate;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.Servo;
+import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.aim.ChassisAim;
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
+import org.firstinspires.ftc.teamcode.aim.PoseSanity;
+import org.firstinspires.ftc.teamcode.aim.ShotTable;
+import org.firstinspires.ftc.teamcode.aim.VelocityFilter;
+import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.statemachine.RobotStateMachine;
+import org.firstinspires.ftc.teamcode.statemachine.TurretStateMachine;
 
-import org.firstinspires.ftc.teamcode.FlywheelAdvanced.Flywheel;
+/**
+ * The match TeleOp. It reads the gamepads, tells the two state machines what the drivers want, and
+ * shows what the robot is doing. The buttons do the same jobs as on team 33950 (BioHORS).
+ *
+ * INIT (gamepad 1)
+ *   Dpad left / right ...... we are RED / BLUE
+ *
+ * GAMEPAD 1 ONLY
+ *   Left stick ............. drive
+ *   Right stick X .......... turn
+ *   Left trigger ........... outtake (in MANUAL: turn the whole robot to face the hive)
+ *
+ * EITHER GAMEPAD
+ *   Right trigger .......... intake
+ *   Y ...................... shoot: spin up, open the gate, feed. Y again cancels
+ *   B ...................... open / close the gate, nothing else
+ *   X hold ................. reset: push the robot into the reset corner first
+ *   X double tap ........... MANUAL on / off: turret locked straight ahead
+ *   Left / right bumper .... nudge the turret's aim left / right
+ *   Dpad left / right ...... shooting speed down / up
+ *   Dpad down .............. shooter off / on
+ *   Dpad up ................ flower bar down / up
+ *
+ * GAMEPAD 2 ONLY
+ *   Right stick Y .......... move the hood (only while the shot table is off)
+ *
+ * With the Pinpoint missing or not ready the robot still drives and shoots, but the turret holds
+ * its last aim. Use the bumpers, or lock the turret with MANUAL and aim by driving.
+ */
+@TeleOp(name = "TeleOpBadWolf")
+public class TeleOpBadWolf extends OpMode {
 
-import java.util.List;
-import java.util.ArrayList;
+    /** A trigger pulled further than this counts as held. */
+    private static final double TRIGGER_HELD = 0.3;
+    /** Smaller hood stick movements are ignored, because sticks rarely rest at exactly 0. */
+    private static final double STICK_DEADBAND = 0.1;
+    /** How much of each new velocity reading is used, 0 to 1. Lower is smoother but slower. */
+    private static final double VELOCITY_FILTER_ALPHA = 0.5;
 
-//hello
-@TeleOp (name = "TeleOpBadWolf")
-public class TeleOpBadWolf extends LinearOpMode {
-    private List<DcMotor> wheel_motors = new ArrayList<>();
-    private List<Servo> flower_servos = new ArrayList<>();
-    private DcMotor frontLeftMotor;
-    private DcMotor backLeftMotor;
-    private DcMotor frontRightMotor;
-    private DcMotor backRightMotor;
-    private DcMotorEx intakeMotor;
-    private Servo flowerServo1;
-    //hello
-    private Servo flowerServo2;
-    private Servo nectarHood;
-    private Servo pollenHood;
-    private Servo pollen_gate;
-    private Servo nectar_gate;
-    private DcMotorEx pollenTransferMotor;
+    // The robot and its state machines
+    private Robot robot;
+    private RobotStateMachine robotStates;
+    private TurretStateMachine turretStates;
+    private final RobotStateMachine.Inputs inputs = new RobotStateMachine.Inputs();
 
-    private DcMotorEx pollen_flywheel;
-    private DcMotorEx nectar_flywheel;
+    // Where we are on the field
+    private Localizer localizer;   // null when the Pinpoint is missing
+    private PoseSanity poseSanity;
+    private VelocityFilter velocityFilter;
+    private Pose pose;             // null when we do not know where we are
+    private double[] velocity = {0, 0};
+    private Alliance alliance = Alliance.RED;
 
+    // Time, seconds since PLAY
+    private final ElapsedTime sincePlay = new ElapsedTime();
+    private double lastLoopS;
+
+    // What the drivers have switched or trimmed
+    private boolean shooterOff = false;
+    private boolean gateOpen = false;
+    private double rpmTrim = 0;
+
+    // Buttons where one press does one thing
+    private Button xButton, yButton, bButton, leftBumper, rightBumper;
+    private Button dpadUp, dpadDown, dpadLeft, dpadRight;
+
+    // X does two jobs, so we remember when it was pressed
+    private double xPressedS = Double.NEGATIVE_INFINITY;
+    private boolean xCanReset = false;
+
+    // ----- OpMode stages -----
 
     @Override
-    public void runOpMode() throws InterruptedException {
-    /*
-        nectar_flywheel.kS = 0.066;
-        nectar_flywheel.kV = 0.0003665;
-        nectar_flywheel.kP = 0.00052;
+    public void init() {
+        robot = new Robot(hardwareMap);
+        robotStates = new RobotStateMachine(robot);
+        turretStates = new TurretStateMachine(robot.turret);
+        poseSanity = new PoseSanity(RobotConstants.Drive.MAX_SPEED_IN_PER_S);
+        velocityFilter = new VelocityFilter(VELOCITY_FILTER_ALPHA, RobotConstants.Drive.MAX_SPEED_IN_PER_S);
+        createLocalizer();
+    }
 
-        pollen_flywheel.kS = 0.12;
-        pollen_flywheel.kV = 0.0003656;
-        pollen_flywheel.kP = 0.000004;
-    */
+    @Override
+    public void init_loop() {
+        chooseAlliance();
+        if (localizer != null) localizer.update();
+        telemetry.addData("Alliance", "%s (dpad left RED, dpad right BLUE)", alliance);
+        telemetry.addData("Pinpoint", robot.pinpointStatus());
+        telemetry.addLine("Start in the reset corner, or hold X there after PLAY");
+    }
 
-        double pollen_open_position = 0;
-        double nectar_open_position = 0;
+    @Override
+    public void start() {
+        createButtons();
+        sincePlay.reset();
+        lastLoopS = 0;
+    }
 
-        double pollen_targetVelocity = 1100;
-        double nectar_targetVelocity = 1350;
+    @Override
+    public void loop() {
+        double nowS = sincePlay.seconds();
+        double dt = nowS - lastLoopS;
+        lastLoopS = nowS;
 
-        //All the variables I set aside for motors and made empty I am now actually assigning the motors from the hardware map (this stores all the actual motors of the robot)
-        frontLeftMotor = hardwareMap.get(DcMotor.class, "frontLeft");
-        backLeftMotor = hardwareMap.get(DcMotor.class, "backLeft");
-        frontRightMotor = hardwareMap.get(DcMotor.class, "frontRight");
-        backRightMotor = hardwareMap.get(DcMotor.class, "backRight");
+        updatePose(nowS);
+        handleXButton(nowS);
+        handleOtherButtons();
 
-        intakeMotor = hardwareMap.get(DcMotorEx.class, "intake");
+        turretStates.update(pose, velocity[0], velocity[1], alliance, nowS);
+        updateDrive();
+        updateHood(dt);
+        updateRobotStates(nowS);
+        robot.update(dt);   // last, so the motors and servos get this loop's targets
 
-        flowerServo1 = hardwareMap.get(Servo.class, "flower_servo_1");
-        flowerServo2 = hardwareMap.get(Servo.class, "flower_servo_2");
+        showTelemetry();
+    }
 
-        pollenHood = hardwareMap.get(Servo.class, "pollenHood");
-        nectarHood = hardwareMap.get(Servo.class, "nectarHood");
+    @Override
+    public void stop() {
+        if (robot != null) robot.stop();
+    }
 
-        pollenTransferMotor = hardwareMap.get(DcMotorEx.class, "pollenTransferMotor");
+    // ----- Setup -----
 
-        nectar_flywheel = hardwareMap.get(DcMotorEx.class, "flywheel_motor_nectar");
-        pollen_flywheel = hardwareMap.get(DcMotorEx.class, "flywheel_motor_pollen");
-
-        nectar_gate = hardwareMap.get(Servo.class, "gate_nectar");
-        pollen_gate = hardwareMap.get(Servo.class, "gate_pollen");
-        //Because we're building custom loop, we don't want encoder.
-        //This allows us to still read the motor encoder, but no run at speed it wants
-        nectar_flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        pollen_flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        nectar_flywheel.setDirection(DcMotorEx.Direction.FORWARD);
-        pollen_flywheel.setDirection(DcMotorEx.Direction.FORWARD);
-
-        //This is setting the directions for the spinning of the motors (the reverse is because of some weird meca wheel stuff)
-        frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-
-        wheel_motors.add(frontLeftMotor);
-        wheel_motors.add(backLeftMotor);
-        wheel_motors.add(frontRightMotor);
-        wheel_motors.add(backRightMotor);
-
-        flower_servos.add(flowerServo1);
-        flower_servos.add(flowerServo2);
-
-        telemetry.addData("Status", "Initialized");
-        telemetry.update();
-
-        boolean isA = false;
-
-        waitForStart();
-
-        if (isStopRequested()) return;
-
-        while (opModeIsActive()) {
-
-            boolean wasA = isA;
-            isA = gamepad1.a;
-
-            telemetry.addData("Pollen Velocity", pollen_flywheel.getVelocity());
-            telemetry.addData("Nectar Velocity", nectar_flywheel.getVelocity());
-            telemetry.update();
-
-            double nectar_currentVelocity = nectar_flywheel.getVelocity();
-            double pollen_currentVelocity = pollen_flywheel.getVelocity();
-
-
-            double vertical_value = -gamepad1.left_stick_y;
-            double horizontal_value = gamepad1.left_stick_x;
-            double spin_amount = gamepad1.right_stick_x;
-
-            drive(horizontal_value, vertical_value, spin_amount, wheel_motors);
-
-            nectar_flywheel.setVelocity(nectar_targetVelocity);
-            pollen_flywheel.setVelocity(pollen_targetVelocity);
-
-
-            openMotorGate(telemetry, nectar_targetVelocity, nectar_currentVelocity, nectar_open_position, nectar_gate);
-            openMotorGate(telemetry, pollen_targetVelocity, pollen_currentVelocity, pollen_open_position, pollen_gate);
-
-
-            all_the_if_statements(intakeMotor, gamepad1.right_trigger_pressed, gamepad1.left_trigger_pressed);
-            all_the_if_statements(pollenTransferMotor, gamepad1.left_bumper, gamepad1.right_bumper);
-
-
-            if (wasA && !isA) {
-                move_servos(flower_servos);
-            }
-            if (gamepad2.x) {
-                nectar_targetVelocity = 1350;
-            } else {
-                nectar_targetVelocity = 0;
-                nectar_gate.setPosition(1);
-            }
-            //h
-
-            if (gamepad2.y) {
-                pollen_targetVelocity = 1100;
-            } else {
-                pollen_targetVelocity = 0;
-                pollen_gate.setPosition(1);
-            }
-
-
-            if (gamepad2.left_stick_y > 0) {
-                nectarHood.setPosition(nectarHood.getPosition() + 0.01);
-            } else if (gamepad2.left_stick_y < 0) {
-                nectarHood.setPosition(nectarHood.getPosition() - 0.01);
-            }
-            if (gamepad2.right_stick_y > 0) {
-                pollenHood.setPosition(pollenHood.getPosition() + 0.01);
-            } else if (gamepad2.right_stick_y < 0) {
-                pollenHood.setPosition(pollenHood.getPosition() - 0.01);
-            }
+    /** A missing Pinpoint must not stop the match, so we carry on without a position. */
+    private void createLocalizer() {
+        try {
+            localizer = Constants.createLocalizer(hardwareMap);
+            localizer.setPose(FieldTargets.resetPose(alliance));
+        } catch (RuntimeException e) {
+            localizer = null;
         }
+    }
+
+    private void chooseAlliance() {
+        Alliance picked = alliance;
+        if (gamepad1.dpad_left) picked = Alliance.RED;
+        if (gamepad1.dpad_right) picked = Alliance.BLUE;
+        if (picked == alliance) return;
+
+        alliance = picked;
+        if (localizer != null) localizer.setPose(FieldTargets.resetPose(alliance));
+    }
+
+    /** Made at PLAY from the buttons' real state, so one held since INIT is not a press. */
+    private void createButtons() {
+        xButton = new Button(gamepad1.x || gamepad2.x);
+        yButton = new Button(gamepad1.y || gamepad2.y);
+        bButton = new Button(gamepad1.b || gamepad2.b);
+        leftBumper = new Button(gamepad1.left_bumper || gamepad2.left_bumper);
+        rightBumper = new Button(gamepad1.right_bumper || gamepad2.right_bumper);
+        dpadUp = new Button(gamepad1.dpad_up || gamepad2.dpad_up);
+        dpadDown = new Button(gamepad1.dpad_down || gamepad2.dpad_down);
+        dpadLeft = new Button(gamepad1.dpad_left || gamepad2.dpad_left);
+        dpadRight = new Button(gamepad1.dpad_right || gamepad2.dpad_right);
+    }
+
+    // ----- Position -----
+
+    /** Reads the Pinpoint. Leaves pose null when there is no position we can use. */
+    private void updatePose(double nowS) {
+        pose = null;
+        if (localizer != null) {
+            localizer.update();
+            if (robot.pinpointReady() && isFinite(localizer.pose())) pose = localizer.pose();
+        }
+
+        if (pose == null) {
+            velocityFilter.reset();
+            velocity = new double[] {0, 0};
+            return;
+        }
+
+        // An impossible jump is only shown on the screen. The turret keeps aiming.
+        poseSanity.check(pose.x(), pose.y(), nowS);
+        Velocity raw = localizer.velocity();
+        velocity = velocityFilter.update(raw.vx, raw.vy);
+    }
+
+    private static boolean isFinite(Pose p) {
+        return Double.isFinite(p.x()) && Double.isFinite(p.y()) && Double.isFinite(p.heading());
+    }
+
+    // ----- Buttons -----
+
+    /** Double tap = MANUAL on / off. Hold = reset the position. */
+    private void handleXButton(double nowS) {
+        boolean xDown = gamepad1.x || gamepad2.x;
+
+        if (xButton.pressed(xDown)) {
+            boolean doubleTap = nowS - xPressedS <= RobotConstants.Field.DOUBLE_TAP_S;
+            if (doubleTap) turretStates.toggleManual();
+            xCanReset = !doubleTap;   // holding the second tap must not also reset
+            // Forget a finished pair, so a third quick tap starts a new one.
+            xPressedS = doubleTap ? Double.NEGATIVE_INFINITY : nowS;
+        }
+
+        if (!xDown) xCanReset = false;
+        if (xCanReset && nowS - xPressedS >= RobotConstants.Field.RESET_HOLD_S) {
+            xCanReset = false;        // one reset per hold
+            resetPosition(nowS);
+        }
+    }
+
+    /** The robot is in the reset corner: tell the Pinpoint so, and centre the turret. */
+    private void resetPosition(double nowS) {
+        if (localizer != null) localizer.setPose(FieldTargets.resetPose(alliance));
+        if (pose != null) pose = FieldTargets.resetPose(alliance);
+        poseSanity.reset();
+        velocityFilter.reset();
+        turretStates.startReset(nowS);
+    }
+
+    private void handleOtherButtons() {
+        if (leftBumper.pressed(gamepad1.left_bumper || gamepad2.left_bumper)) turretStates.nudge(+1);
+        if (rightBumper.pressed(gamepad1.right_bumper || gamepad2.right_bumper)) turretStates.nudge(-1);
+
+        if (dpadLeft.pressed(gamepad1.dpad_left || gamepad2.dpad_left)) rpmTrim -= RobotConstants.Shooter.RPM_TRIM_STEP;
+        if (dpadRight.pressed(gamepad1.dpad_right || gamepad2.dpad_right)) rpmTrim += RobotConstants.Shooter.RPM_TRIM_STEP;
+
+        if (dpadUp.pressed(gamepad1.dpad_up || gamepad2.dpad_up)) robot.flowerBar.toggle();
+        if (bButton.pressed(gamepad1.b || gamepad2.b)) gateOpen = !gateOpen;
+
+        if (dpadDown.pressed(gamepad1.dpad_down || gamepad2.dpad_down)) {
+            shooterOff = !shooterOff;
+            if (shooterOff) robotStates.sequence().cancel();
+        }
+
+        inputs.shootPressed = yButton.pressed(gamepad1.y || gamepad2.y);
+        if (inputs.shootPressed) shooterOff = false;   // shooting turns the shooter back on
+    }
+
+    // ----- Mechanisms -----
+
+    private void updateDrive() {
+        // Go slower with the flower bar down, so it does not hit something hard.
+        double speedLimit = robot.flowerBar.isDown() ? RobotConstants.Drive.FLOWER_BAR_DOWN_SPEED : 1.0;
+
+        double turn = gamepad1.right_stick_x;
+        // Only aim the robot by itself when we trust the position.
+        boolean positionOk = pose != null && poseSanity.fault().isEmpty();
+        if (turretStates.manual() && leftTriggerHeld() && positionOk) {
+            double[] hive = FieldTargets.cellAimPoint(alliance, turretStates.cell());
+            // drive() multiplies by speedLimit. Dividing here keeps the aim turn at its own power.
+            turn = ChassisAim.turnCommand(pose, hive[0], hive[1]) / speedLimit;
+        }
+
+        // Pushing a stick forward reads negative, so forward is flipped.
+        robot.drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, turn, speedLimit);
+    }
+
+    private void updateHood(double dt) {
+        if (RobotConstants.Shooter.SHOT_TABLE_ENABLED) {
+            robot.hood.setAngleDeg(ShotTable.hoodDegAt(shotDistanceIn()));
+            return;
+        }
+        // Pulling the stick back raises the servo position, the same as our old code.
+        double stick = gamepad2.right_stick_y;
+        if (Math.abs(stick) > STICK_DEADBAND) robot.hood.nudge(stick * RobotConstants.Hood.TRIM_PER_S * dt);
+    }
+
+    private void updateRobotStates(double nowS) {
+        inputs.intake = gamepad1.right_trigger > TRIGGER_HELD || gamepad2.right_trigger > TRIGGER_HELD;
+        // In MANUAL the left trigger aims the robot instead.
+        inputs.outtake = leftTriggerHeld() && !turretStates.manual();
+        inputs.gateOpen = gateOpen;
+        inputs.shooterOff = shooterOff;
+        inputs.shootRpm = shootRpm();
+        inputs.nowS = nowS;
+        robotStates.update(inputs);
+    }
+
+    private boolean leftTriggerHeld() {
+        return gamepad1.left_trigger > TRIGGER_HELD;
+    }
+
+    private double shootRpm() {
+        double rpm = RobotConstants.Shooter.SHOOT_RPM;
+        if (RobotConstants.Shooter.SHOT_TABLE_ENABLED) rpm = ShotTable.rpmAt(shotDistanceIn());
+        return rpm + rpmTrim;
+    }
+
+    /** Distance for the shot table. NaN means "use the table's default", which MANUAL always does. */
+    private double shotDistanceIn() {
+        return turretStates.manual() ? Double.NaN : turretStates.distanceIn();
+    }
+
+    // ----- Driver Station screen -----
+
+    private void showTelemetry() {
+        telemetry.addLine(isReady() ? "*** READY ***" : "not ready");
+        if (turretStates.manual()) telemetry.addLine("MANUAL: turret locked, left trigger aims the robot");
+        showFaults();
+
+        telemetry.addData("Robot", "%s, shoot phase %s", robotStates.state(), robotStates.sequence().phase());
+        telemetry.addData("Shooter", "%.0f of %.0f rpm%s", robot.shooter.getCurrentRpm(),
+                robot.shooter.getTargetRpm(), shooterOff ? " (OFF)" : "");
+        telemetry.addData("Shooting speed", "%.0f rpm", shootRpm());
+        telemetry.addData("Gate", robot.gate.isOpen() ? "OPEN" : "closed");
+        telemetry.addData("Turret", "%s, %.0f deg, %s", turretStates.state(),
+                robot.turret.estimatedAngleDeg(), aimInWords());
+        telemetry.addData("Hood", "%.2f", robot.hood.position());
+        if (pose != null) {
+            telemetry.addData("Position", "x %.1f, y %.1f, heading %.0f deg",
+                    pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+            telemetry.addData("Distance to hive", "%.0f in", turretStates.distanceIn());
+        }
+    }
+
+    private String aimInWords() {
+        if (!robot.turret.isReachable()) return "OUT OF REACH, turn the robot";
+        return robot.turret.isOnTarget() ? "on target" : "still turning";
+    }
+
+    private void showFaults() {
+        if (robot.shooter.encoderFault()) {
+            telemetry.addLine("FAULT: shooter encoder not reading, Y will not shoot. Check its cable");
+        }
+        if (robot.shooter.secondMotorFault()) {
+            telemetry.addLine("FAULT: shooter2 is switched off. Check both encoder cables and directions");
+        }
+        if (pose == null) {
+            telemetry.addLine("FAULT: no position. Pinpoint: " + robot.pinpointStatus());
+        }
+        if (!poseSanity.fault().isEmpty()) {
+            telemetry.addLine("FAULT: hold X in the reset corner. Position: " + poseSanity.fault());
+        }
+    }
+
+    /** Shooting, up to speed and aimed. Only information: Y shoots without waiting for the aim. */
+    private boolean isReady() {
+        boolean upToSpeed = robotStates.sequence().running()
+                && (robot.shooter.isAtTarget() || robotStates.sequence().startedAtSpeed());
+        boolean tracking = turretStates.state() == TurretStateMachine.State.TRACKING
+                && robot.turret.isReachable() && poseSanity.fault().isEmpty();
+        return upToSpeed && robot.turret.isOnTarget() && (turretStates.manual() || tracking);
     }
 }
