@@ -176,8 +176,8 @@ public final class RobotConstants {
          * CHECK with the Turret Setup OpMode. If the two servos are mounted facing OPPOSITE ways,
          * one of these must be the opposite of the other, or they fight and overheat.
          */
-        public static final Servo.Direction LEFT_DIRECTION = Servo.Direction.FORWARD;
-        public static final Servo.Direction RIGHT_DIRECTION = Servo.Direction.FORWARD;
+        public static final Servo.Direction LEFT_DIRECTION = Servo.Direction.REVERSE;
+        public static final Servo.Direction RIGHT_DIRECTION = Servo.Direction.REVERSE;
 
         /** Servo position with the turret pointing straight ahead. */
         public static double CENTRE_POS = 0.5;
