@@ -6,6 +6,7 @@ import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.har
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.GyroSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -16,7 +17,6 @@ import java.util.List;
 
 
 public class Flywheel {
-
 
     public Flywheel(double kS, double kV, double kP, DcMotorEx flywheel_motor, Servo gate, List<Servo> turrets) {
         this.kS = kS;
@@ -61,8 +61,12 @@ public class Flywheel {
             telemetry.addData("Gate status", "should be open");
         }
     }
-    public void turn_to_target(List<Double> robot_cor, List<Double> target_cor) {
-        double angle = Math.atan(target_cor.get(0) - robot_cor.get(0)) / (target_cor.get(1) - robot_cor.get(1));
-        turrets.get((int) ((Math.floor(angle / 180) + 1) % 2)).setPosition((angle % 180) / 180);
+    public void turn_to_target(List<Double> robot_cor, List<Double> target_cor, GyroSensor imu) {
+        double angle = (Math.atan(target_cor.get(0) - robot_cor.get(0)) / (target_cor.get(1) - robot_cor.get(1))) % 360;
+        double sign = -2 * Math.round(angle / 360) + 1;
+        double refined_angle = (sign * angle) % 360;
+        turrets.get( (int) (Math.ceil(angle / 180) - 1)).setPosition(refined_angle / 360 + 0.5 + imu.getHeading());
+        turrets.get( (int) (Math.ceil(angle / 180) % 2)).setPosition(0.5 - refined_angle / 360 + imu.getHeading());
     }
+
 }

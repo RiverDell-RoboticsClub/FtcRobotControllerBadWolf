@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.FlywheelAdvanced;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 public class FlywheelPID {
     private double setPoint;
     private double kP, kI, kD;
@@ -9,28 +11,37 @@ public class FlywheelPID {
     private double previousTime = Double.NaN;
     private double lastError = 0;
     private double integralError = 0;
-    public DcMotorEx flywheel_motor;
+    public DcMotorEx flywheel_motor_1;
+    public DcMotorEx flywheel_motor_2;
 
-    public FlywheelPID(final double setPoint, double kP, final double kI, final double kD) {
+    public FlywheelPID(final double setPoint, double kP, final double kI, final double kD, DcMotorEx flywheel_motor_1, DcMotorEx flywheel_motor_2) {
         this.setSetPoint(setPoint);
         this.kP = kP;
         this.kI = kI;
         this.kD = kD;
+        this.flywheel_motor_1 = flywheel_motor_1;
+        this.flywheel_motor_2 = flywheel_motor_2;
     }
-    public double getOutput(final double currentTime, final double currentValue) {
+    public double getOutput(final double currentTime, final double currentValue, Telemetry telemetry) {
         final double error = setPoint - currentValue;
         final double dt = (!Double.isNaN(previousTime)) ?
                 (currentTime - previousTime) : 0;
         final double derivativeError = (dt != 0) ? ((error - lastError) / dt) : 0;
         integralError += error * dt;
-
         previousTime = currentTime;
         lastError = error;
+        telemetry.addData("Integral Error", integralError);
+        telemetry.addData("Previous Time", previousTime);
+        telemetry.addData("Last Error", error);
+        telemetry.addData("Current RPM", currentValue);
+        telemetry.addData("kP", this.kP);
+        telemetry.update();
         return checkLimits((kP * error) + (kI * integralError) + (kD * derivativeError));
     }
 
-    public void useOutput(final double currentTime, final double currentValue) {
-        this.flywheel_motor.setPower(getOutput(currentTime, currentValue));
+    public void useOutput(final double currentTime, final double currentValue, Telemetry telemetry) {
+        this.flywheel_motor_1.setPower(getOutput(currentTime, currentValue, telemetry));
+        this.flywheel_motor_2.setPower(getOutput(currentTime, currentValue, telemetry));
     }
 
     public void reset() {
