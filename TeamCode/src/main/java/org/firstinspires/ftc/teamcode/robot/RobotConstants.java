@@ -141,8 +141,8 @@ public final class RobotConstants {
         private Feed() { }
 
         // CHECK both: right trigger must pull pollen IN.
-        public static final DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
-        public static final DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+        public static final DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.REVERSE;
+        public static final DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
         public static double INTAKE_POWER = 1.0;
         public static double OUTTAKE_POWER = 1.0;
