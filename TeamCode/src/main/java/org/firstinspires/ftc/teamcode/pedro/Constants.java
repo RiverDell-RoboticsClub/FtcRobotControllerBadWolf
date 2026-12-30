@@ -11,15 +11,15 @@ import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * Pedro Pathing setup: where the robot is (Pinpoint) and how it follows paths (Foresight).
- * NOT TUNED YET. Run the tuners in Tuning.java in order. Each result has a marked place below.
+ * NOT TUNED YET. Run the tuners in Tuning.java in order. The comments below say
+ * where each result goes.
  *
  * Keep the imports that look unused (Controller, Matrix, Vector2D): the Foresight Tuner's code
  * needs them.
@@ -40,22 +40,18 @@ public final class Constants {
         c.backRightDirection.set(RobotConstants.Drive.BACK_RIGHT_DIRECTION);
     });
 
-    // ===== 2. PINPOINT TUNER: paste its code over this block. UNTUNED =====
-    // To measure by hand instead, in inches from the robot's turning centre:
-    //   xPodOffset: how far LEFT the forward pod is (negative if it is on the right)
-    //   yPodOffset: how far FORWARD the sideways pod is (negative if it is behind)
-    // Directions: x must go up when pushed forward, y must go up when pushed left.
+    // ===== 2. PINPOINT TUNER: do not paste here. =====
+    // Copy the offsets and directions it shows into RobotConstants.Odometry.
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set(RobotConstants.Names.PINPOINT);
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD);
-        c.xPodOffset.set(0.0); // UNTUNED
-        c.yPodOffset.set(0.0); // UNTUNED
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
+        c.podType.set(RobotConstants.Odometry.POD_TYPE);
+        c.xPodOffset.set(RobotConstants.Odometry.X_POD_OFFSET_IN);
+        c.yPodOffset.set(RobotConstants.Odometry.Y_POD_OFFSET_IN);
+        c.xPodDirection.set(RobotConstants.Odometry.X_POD_DIRECTION);
+        c.yPodDirection.set(RobotConstants.Odometry.Y_POD_DIRECTION);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
-    // ===== end of Pinpoint block =====
 
     // ===== 3. FORESIGHT TUNER: paste its code over the next line. UNTUNED =====
     public static ForesightConfig foresightConfig = null;

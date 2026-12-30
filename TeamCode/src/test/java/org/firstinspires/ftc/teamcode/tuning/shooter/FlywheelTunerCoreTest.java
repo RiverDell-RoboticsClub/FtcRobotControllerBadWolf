@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-import org.firstinspires.ftc.teamcode.config.ShooterGains;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterGains;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.junit.After;
 import org.junit.Before;
@@ -96,12 +96,12 @@ public class FlywheelTunerCoreTest {
         assertEquals("the wheel is left switched off", 0.0, wheel.power, 1e-9);
     }
 
-    /** Students paste these lines into ShooterGains.java, so each one must be valid Java there. */
+    /** Students paste these lines into RobotConstants.ShooterGains, so each one must be valid Java there. */
     @Test
     public void thePasteBlockIsJavaForShooterGains() throws Exception {
         FlywheelTunerCore.Result r = new Flywheel().newTuner().autoTune("test");
         assertFalse("nothing to paste: " + r.failure, r.paste.isEmpty());
-        assertTrue(r.paste.get(0).contains("config/ShooterGains.java"));
+        assertTrue(r.paste.get(0).contains("robot/RobotConstants.java (ShooterGains)"));
         String number = "(-?[0-9.]+|Double\\.NaN)";
         for (String line : r.paste) {
             if (line.startsWith("//")) continue;

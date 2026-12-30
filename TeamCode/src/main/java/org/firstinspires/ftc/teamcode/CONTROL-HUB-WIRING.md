@@ -4,7 +4,7 @@
 
 This list covers the whole robot: both hubs together. Add each device to the Robot Configuration on
 the Driver Station with exactly this name. Capital letters and underscores count. The names live in
-`config/RobotConstants.java`, in `Names`.
+`robot/RobotConstants.java`, in `Names`.
 
 | Name             | Type in the Robot Configuration   | What it is                        | Encoder cable? | Notes |
 |------------------|-----------------------------------|-----------------------------------|----------------|-------|

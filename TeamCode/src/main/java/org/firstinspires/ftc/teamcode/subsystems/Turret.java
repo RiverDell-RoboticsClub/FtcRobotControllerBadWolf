@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.aim.AimMath;
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * The turret, turned by two REV servos that always get the same position.

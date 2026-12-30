@@ -5,7 +5,7 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.aim.AimMath;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 /**

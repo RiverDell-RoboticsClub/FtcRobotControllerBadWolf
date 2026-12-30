@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.aim;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShotData;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -19,26 +20,26 @@ public class ShotTableTest {
 
     @Before
     public void useSmallTable() {
-        savedDistance = ShotTable.DISTANCE_IN;
-        savedHood = ShotTable.HOOD_DEG;
-        savedRpm = ShotTable.RPM;
-        savedScale = ShotTable.RPM_SCALE;
-        savedDefault = ShotTable.DEFAULT_DISTANCE_IN;
+        savedDistance = ShotData.DISTANCE_IN;
+        savedHood = ShotData.HOOD_DEG;
+        savedRpm = ShotData.RPM;
+        savedScale = ShotData.RPM_SCALE;
+        savedDefault = ShotData.DEFAULT_DISTANCE_IN;
 
-        ShotTable.DISTANCE_IN = new double[] {40, 50, 70};
-        ShotTable.HOOD_DEG = new double[] {15, 19, 25};
-        ShotTable.RPM = new double[] {3000, 3100, 3500};
-        ShotTable.RPM_SCALE = 1.0;
-        ShotTable.DEFAULT_DISTANCE_IN = 60;
+        ShotData.DISTANCE_IN = new double[] {40, 50, 70};
+        ShotData.HOOD_DEG = new double[] {15, 19, 25};
+        ShotData.RPM = new double[] {3000, 3100, 3500};
+        ShotData.RPM_SCALE = 1.0;
+        ShotData.DEFAULT_DISTANCE_IN = 60;
     }
 
     @After
     public void restoreTable() {
-        ShotTable.DISTANCE_IN = savedDistance;
-        ShotTable.HOOD_DEG = savedHood;
-        ShotTable.RPM = savedRpm;
-        ShotTable.RPM_SCALE = savedScale;
-        ShotTable.DEFAULT_DISTANCE_IN = savedDefault;
+        ShotData.DISTANCE_IN = savedDistance;
+        ShotData.HOOD_DEG = savedHood;
+        ShotData.RPM = savedRpm;
+        ShotData.RPM_SCALE = savedScale;
+        ShotData.DEFAULT_DISTANCE_IN = savedDefault;
     }
 
     @Test
@@ -73,7 +74,7 @@ public class ShotTableTest {
 
     @Test
     public void scaleChangesTheSpeedButNotTheHood() {
-        ShotTable.RPM_SCALE = 1.1;
+        ShotData.RPM_SCALE = 1.1;
         assertShot(19, 3410, 50);
     }
 

@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 /**
@@ -28,9 +28,6 @@ public class TurretSetup extends OpMode {
 
     private enum Selected { LEFT, RIGHT, BOTH }
 
-    private static final double STEP_DEG = 5.0;
-    /** Slow, so there is time to press STOP. */
-    private static final double SLEW_DEG_PER_S = 20.0;
     /** Longest time step used, so one slow loop cannot make the turret jump. */
     private static final double MAX_DT_S = 0.05;
 
@@ -110,8 +107,8 @@ public class TurretSetup extends OpMode {
     }
 
     private void readMoveButtons() {
-        if (gamepad1.dpadLeftWasPressed()) setTarget(targetDeg + STEP_DEG);
-        if (gamepad1.dpadRightWasPressed()) setTarget(targetDeg - STEP_DEG);
+        if (gamepad1.dpadLeftWasPressed()) setTarget(targetDeg + RobotConstants.Testing.TURRET_STEP_DEG);
+        if (gamepad1.dpadRightWasPressed()) setTarget(targetDeg - RobotConstants.Testing.TURRET_STEP_DEG);
         if (gamepad1.aWasPressed()) setTarget(0.0);
     }
 
@@ -147,7 +144,7 @@ public class TurretSetup extends OpMode {
     }
 
     private void moveSlowly(double dt) {
-        double maxStep = SLEW_DEG_PER_S * dt;
+        double maxStep = RobotConstants.Testing.TURRET_SPEED_DEG_PER_S * dt;
         double error = targetDeg - commandDeg;
         if (Math.abs(error) <= maxStep) {
             commandDeg = targetDeg;
@@ -178,7 +175,7 @@ public class TurretSetup extends OpMode {
 
     /** A servo counts as tested once it has been told to move a full step while alone. */
     private void recordTestedServo() {
-        if (Math.abs(commandDeg) < STEP_DEG) return;
+        if (Math.abs(commandDeg) < RobotConstants.Testing.TURRET_STEP_DEG) return;
         if (selected == Selected.LEFT) leftTested = true;
         if (selected == Selected.RIGHT) rightTested = true;
     }

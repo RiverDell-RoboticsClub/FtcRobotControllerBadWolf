@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
@@ -191,8 +191,8 @@ public class RobotStateMachineTest {
 
     @Test
     public void aDeadEncoderCancelsTheSequenceButTheGateToggleStillWorks() {
-        double oldDeadTime = ShooterController.ENCODER_DEAD_S;
-        ShooterController.ENCODER_DEAD_S = 0.0;   // report the fault at once
+        double oldDeadTime = RobotConstants.ShooterSafety.ENCODER_DEAD_S;
+        RobotConstants.ShooterSafety.ENCODER_DEAD_S = 0.0;   // report the fault at once
         try {
             wheelRpm = 0.0;   // driven hard, but the encoder reads nothing
             pressY(0.0);
@@ -209,7 +209,7 @@ public class RobotStateMachineTest {
             loop(0.3);
             assertState(RobotState.IDLE, true);
         } finally {
-            ShooterController.ENCODER_DEAD_S = oldDeadTime;
+            RobotConstants.ShooterSafety.ENCODER_DEAD_S = oldDeadTime;
         }
     }
 

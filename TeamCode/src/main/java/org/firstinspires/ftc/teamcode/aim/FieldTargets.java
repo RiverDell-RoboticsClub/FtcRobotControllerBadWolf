@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.aim;
 
 import com.pedropathing.math.Pose;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * The fixed places on the BIOBUZZ field that the robot aims at, and the corner used to reset its
@@ -19,21 +19,6 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Ported from team 33950 (BioHORS).
  */
 public final class FieldTargets {
-
-    /** Distance of each hive's pivot from the field centre along x, inches (game manual 9.6). */
-    public static final double HIVE_PIVOT_X_IN = 12.75;
-
-    /** From the pivot to a cell's open outer face along y, inches (FIRST's field CAD). */
-    public static final double CELL_OUTER_FACE_FROM_PIVOT_IN = 18.528;
-
-    /** We aim at the middle of the cell, halfway between the pivot and the outer face. */
-    public static final double CELL_CENTRE_FROM_PIVOT_IN = CELL_OUTER_FACE_FROM_PIVOT_IN / 2.0;
-
-    /**
-     * How far past the centre line (y = 0) the robot must go before we switch cells, inches.
-     * Without this gap the turret would swing back and forth while the robot sits on the line.
-     */
-    public static final double HALF_SWITCH_HYSTERESIS_IN = 2.0;
 
     private FieldTargets() { }
 
@@ -52,8 +37,8 @@ public final class FieldTargets {
      * Close to the centre line it keeps {@code current}.
      */
     public static Cell cellForHalf(double robotY, Cell current) {
-        if (robotY > HALF_SWITCH_HYSTERESIS_IN) return Cell.NORTH;
-        if (robotY < -HALF_SWITCH_HYSTERESIS_IN) return Cell.SOUTH;
+        if (robotY > RobotConstants.Field.HALF_SWITCH_HYSTERESIS_IN) return Cell.NORTH;
+        if (robotY < -RobotConstants.Field.HALF_SWITCH_HYSTERESIS_IN) return Cell.SOUTH;
         return current;
     }
 
@@ -64,8 +49,8 @@ public final class FieldTargets {
 
     /** The point to aim at for one cell of the alliance's own hive, as {x, y} in inches. */
     public static double[] cellAimPoint(Alliance alliance, Cell cell) {
-        double x = alliance == Alliance.RED ? -HIVE_PIVOT_X_IN : HIVE_PIVOT_X_IN;
-        double y = cell == Cell.NORTH ? CELL_CENTRE_FROM_PIVOT_IN : -CELL_CENTRE_FROM_PIVOT_IN;
+        double x = alliance == Alliance.RED ? -RobotConstants.Field.HIVE_PIVOT_X_IN : RobotConstants.Field.HIVE_PIVOT_X_IN;
+        double y = cell == Cell.NORTH ? RobotConstants.Field.CELL_CENTRE_FROM_PIVOT_IN : -RobotConstants.Field.CELL_CENTRE_FROM_PIVOT_IN;
         return new double[] {x, y};
     }
 

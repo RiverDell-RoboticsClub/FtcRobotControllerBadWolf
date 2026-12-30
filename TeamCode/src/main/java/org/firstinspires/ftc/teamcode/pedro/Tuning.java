@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
 /**
  * The Pedro auto-tuners, as listed on the tuning web page. Run them in number order.
- * Constants.java has a marked place for each result. Build and install again after each one.
+ * The first two results go in RobotConstants, the third in Constants.java. Build and install again after each one.
  */
 public final class Tuning {
     private Tuning() { }
@@ -21,7 +21,7 @@ public final class Tuning {
         return new MecanumTuner();
     }
 
-    /** Odometry pod directions and offsets. Choose SWING_ARM pods. */
+    /** Odometry pod directions and offsets. Choose SWING_ARM pods. Copy them into RobotConstants.Odometry. */
     @Tuner(name = "2. Pinpoint Tuner")
     public static Procedure pinpointTuner() {
         return new PinpointTuner();

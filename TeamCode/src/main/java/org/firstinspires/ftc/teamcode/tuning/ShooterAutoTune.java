@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
-import org.firstinspires.ftc.teamcode.config.ShooterGains;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterGains;
 import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.tuning.shooter.FlywheelMetrics;
@@ -35,7 +35,7 @@ import java.util.Locale;
  *   1. INIT, check the list above, then press PLAY. The full tune runs by itself (under 2 minutes).
  *   2. Wait for PASS or FAIL on the Driver Station. B aborts.
  *   3. PASS: the new gains work right away, but only until the app restarts.
- *      To save them, paste the printed block into config/ShooterGains.java.
+ *      To save them, paste the printed block into robot/RobotConstants.java (ShooterGains).
  *      The block is also in the robot log, under "ShooterAutoTune".
  *   4. FAIL: nothing changes. Read the reason, fix it, and press A to try again.
  *
@@ -156,7 +156,7 @@ public class ShooterAutoTune extends LinearOpMode {
         lines.addAll(FlywheelTunerCore.table(result));
         if (result.pass) {
             lines.add("APPLIED LIVE: TeleOp uses these gains until the app restarts.");
-            lines.add("NOT SAVED until you paste this block into config/ShooterGains.java:");
+            lines.add("NOT SAVED until you paste this block into robot/RobotConstants.java (ShooterGains):");
         } else {
             lines.add("NOT APPLIED: the robot keeps its old gains.");
         }

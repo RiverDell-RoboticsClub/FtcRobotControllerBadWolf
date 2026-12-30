@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * The four mecanum wheels. Driving is robot-centric: "forward" is always the front of the robot.
@@ -10,13 +10,6 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Call drive() once every loop with the stick values, and stop() at the end of the match.
  */
 public final class Drivetrain {
-
-    /**
-     * Inputs smaller than this count as zero, so a stick that does not rest exactly at center
-     * cannot make the robot creep. Bigger inputs are used as they are. This must stay below
-     * RobotConstants.Drive.AIM_TURN_MIN, or small aiming turns would be thrown away.
-     */
-    static final double DEADBAND = 0.05;
 
     private final DcMotor frontLeft;
     private final DcMotor frontRight;
@@ -84,6 +77,6 @@ public final class Drivetrain {
     }
 
     private static double deadband(double input) {
-        return Math.abs(input) < DEADBAND ? 0 : input;
+        return Math.abs(input) < RobotConstants.Controls.DRIVE_DEADBAND ? 0 : input;
     }
 }

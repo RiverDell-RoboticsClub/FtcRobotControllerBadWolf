@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.statemachine;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * The Y button's shoot sequence: spin the shooter up, feed pollen for a fixed time, stop.

@@ -6,12 +6,12 @@ This robot collects pollen and shoots it into the hive. A turret aims the shoote
 
 | Folder or file | What is in it |
 |---|---|
-| `config/` | **Start here.** Every name, speed and servo position |
+| `robot/RobotConstants.java` | **Start here.** Every name, speed, servo position, time and field position |
 | `teleop/` | The driver program: what each button does |
-| `auto/` | The autonomous program |
+| `auto/` | The autonomous programs. `AutoBase` has the actions, such as `shoot()` |
 | `statemachine/` | Decides what the robot is doing now: idle, intaking, shooting, aiming |
 | `subsystems/` | One file for each part: drivetrain, intake, gate, hood, turret, shooter |
-| `robot/` | `Robot.java` finds all the hardware and holds all the parts |
+| `robot/Robot.java` | Finds all the hardware and holds all the parts |
 | `aim/` | The math that points the turret at the hive |
 | `pedro/` | Pedro Pathing setup and its tuners |
 | `tests/` | Small programs for checking the robot in the pit |
@@ -22,11 +22,13 @@ This robot collects pollen and shoots it into the hive. A turret aims the shoote
 
 | What | Where |
 |---|---|
-| A motor or servo name | `config/RobotConstants.java`, `Names` |
-| Which way a motor or servo turns | `config/RobotConstants.java`, the `_DIRECTION` lines |
-| Gate, hood or flower bar positions | `config/RobotConstants.java`, `Gate`, `Hood`, `FlowerBar` |
-| Shooting speed or idle speed | `config/RobotConstants.java`, `Shooter`: `SHOOT_RPM`, `IDLE_RPM` |
-| Shooter tuning numbers | `config/ShooterGains.java` (Shooter Auto Tune finds them) |
+| A motor or servo name | `robot/RobotConstants.java`, `Names` |
+| Which way a motor or servo turns | `robot/RobotConstants.java`, the `_DIRECTION` lines |
+| Gate, hood or flower bar positions | `robot/RobotConstants.java`, `Gate`, `Hood`, `FlowerBar` |
+| Shooting speed or idle speed | `robot/RobotConstants.java`, `Shooter`: `SHOOT_RPM`, `IDLE_RPM` |
+| Auto times and positions | `robot/RobotConstants.java`, `Auto` |
+| What the auto does | `auto/AutonomousGeetha.java`. Copy it to make a new auto |
+| Shooter tuning numbers | `robot/RobotConstants.java`, `ShooterGains` (Shooter Auto Tune finds them) |
 | What a button does | `teleop/TeleOpBadWolf.java` |
 | What happens while shooting | `statemachine/RobotStateMachine.java` |
 
@@ -40,10 +42,10 @@ Do these in order. Keep hands clear, and put the robot on blocks for steps 1, 2 
 2. **Turret Setup**: test the left servo alone, then the right one alone. Both must turn the turret the
    same way before you run them together. If they fight each other, press STOP right away.
 3. **Pedro tuners**, on the floor with open space: 1. Mecanum, 2. Pinpoint, 3. Foresight.
-   Copy the Mecanum directions into `config/RobotConstants.java`, `Drive`, and the other two results
-   into `pedro/Constants.java`.
+   Copy the Mecanum directions into `robot/RobotConstants.java`, `Drive`, the Pinpoint
+   numbers into `Odometry` in the same file, and the Foresight result into `pedro/Constants.java`.
 4. **Shooter Auto Tune**: full battery, no pollen in the robot. The flywheel starts as soon as you press
-   PLAY. When it says PASS, copy its numbers into `config/ShooterGains.java`.
+   PLAY. When it says PASS, copy its numbers into `robot/RobotConstants.java`, `ShooterGains`.
 5. **TeleOpBadWolf**: drive.
 
 ## Controls

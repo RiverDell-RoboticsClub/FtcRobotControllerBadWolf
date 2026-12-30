@@ -90,7 +90,7 @@ public final class FlywheelTunerCore {
         public String missed = "";
     }
 
-    /** Everything a tune produced. report = what it did, paste = lines for ShooterGains.java. */
+    /** Everything a tune produced. report = what it did, paste = lines for RobotConstants.ShooterGains. */
     public static final class Result {
         public boolean pass;
         public boolean aborted;
@@ -881,10 +881,10 @@ public final class FlywheelTunerCore {
     }
 
     /** Fills r.paste with plain Java statements that go between the PASTE lines of
-     *  config/ShooterGains.java, so every line must be valid inside its static block. */
+     *  robot/RobotConstants.java (ShooterGains), so every line must be valid inside its static block. */
     private void pasteBlock(Result r, String dateLabel) {
         List<String> p = r.paste;
-        p.add(String.format(Locale.ROOT, "// config/ShooterGains.java, %s: %s by Shooter Auto Tune (%s), battery %.2f V at the start;",
+        p.add(String.format(Locale.ROOT, "// robot/RobotConstants.java (ShooterGains), %s: %s by Shooter Auto Tune (%s), battery %.2f V at the start;",
                 field, r.pass ? "tuned and verified" : "NOT VERIFIED (FAIL), do not paste", dateLabel, r.startVolts));
         p.add(String.format(Locale.ROOT, "// feedforward sweep r2 %.4f, rms %.1f ticks/s; verified at %s rpm.",
                 r.ff.r2, r.fitRmsTps, joined(TunerSettings.SETPOINTS_RPM, "%.0f")));
@@ -915,7 +915,7 @@ public final class FlywheelTunerCore {
         r.ff = new FlywheelMetrics.Feedforward(cfg.kS, cfg.ffReferenceMaxTicksPerSec, Double.NaN);
         r.startVolts = host.volts();
         pasteBlock(r, label);
-        r.paste.set(0, String.format(Locale.ROOT, "// config/ShooterGains.java, %s: edited by hand in Shooter Auto Tune (%s), battery %.2f V.", field, label, r.startVolts));
+        r.paste.set(0, String.format(Locale.ROOT, "// robot/RobotConstants.java (ShooterGains), %s: edited by hand in Shooter Auto Tune (%s), battery %.2f V.", field, label, r.startVolts));
         r.paste.remove(1);   // the line about the sweep, which did not run
         return r.paste;
     }

@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.aim.FieldTargets.Cell;
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

@@ -76,7 +76,7 @@ The code was built and tested on a computer. **It has not run on the robot.** Th
 
 In the code, look for the word **CHECK** or **MEASURE** in a comment. It marks every one of these guesses:
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** The one gate in front of the shooter. */
@@ -106,7 +106,7 @@ The new code starts from the `development` branch of December 28, 2026, which wa
 | Shooter tuning | Changing numbers by hand | Shooter Auto Tune finds them |
 | Structure | Most code in one long loop | State machines and one small file per mechanism |
 | Settings | Spread over many files | One file: `RobotConstants.java` |
-| Autonomous | Commented out, used `sleep()` | A step-by-step state machine |
+| Autonomous | Commented out, used `sleep()` | A list of actions such as `shoot()`, with Pedro Pathing ready |
 
 ## Shooting: before and after
 
@@ -148,7 +148,7 @@ pollen_flywheel = hardwareMap.get(DcMotorEx.class, "flywheel_motor_pollen");
 
 Now every name is written once, and everything else uses it from there:
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 public static final String INTAKE = "intake";
@@ -204,17 +204,21 @@ flywheel_pollen.gate.setPosition(flywheel_pollen.gate_closed_position);
 ```
 
 
-The new auto checks the clock every loop, so nothing ever freezes:
+Now each action is one function call, and the shooter and turret keep working during all of them:
 
 <div class="src">auto/AutonomousGeetha.java</div>
 
 ```java
-case STRAFE_LEFT:
-    strafeLeft();
-    if (stepTimeS >= STRAFE_LEFT_S) goTo(Step.BACK_UP);
-    break;
+@Override
+public void runAuto() {
+    shoot();
+    shooterOff();
+    waitSeconds(Auto.PAUSE_S);
+    strafeLeft(Auto.STRAFE_LEFT_S);
+    driveBackward(Auto.BACK_UP_S);
+    strafeLeft(Auto.STRAFE_LEFT_AGAIN_S);
+}
 ```
-
 
 
 ## Files that were removed
@@ -414,7 +418,8 @@ A trigger is a number from 0 to 1, so the code compares it with `TRIGGER_HELD` (
 
 ```java
 private void updateRobotStates(double nowS) {
-    inputs.intake = gamepad1.right_trigger > TRIGGER_HELD || gamepad2.right_trigger > TRIGGER_HELD;
+    inputs.intake = gamepad1.right_trigger > RobotConstants.Controls.TRIGGER_HELD
+            || gamepad2.right_trigger > RobotConstants.Controls.TRIGGER_HELD;
     // In MANUAL the left trigger aims the robot instead.
     inputs.outtake = leftTriggerHeld() && !turretStates.manual();
     inputs.gateOpen = gateOpen;
@@ -436,7 +441,9 @@ private void updateHood(double dt) {
     }
     // Pulling the stick back raises the servo position, the same as our old code.
     double stick = gamepad2.right_stick_y;
-    if (Math.abs(stick) > STICK_DEADBAND) robot.hood.nudge(stick * RobotConstants.Hood.TRIM_PER_S * dt);
+    if (Math.abs(stick) > RobotConstants.Controls.HOOD_STICK_DEADBAND) {
+        robot.hood.nudge(stick * RobotConstants.Hood.TRIM_PER_S * dt);
+    }
 }
 ```
 
@@ -490,12 +497,11 @@ Everything is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 
 | Folder | What is in it | How often you will open it |
 |---|---|---|
-| `config/` | Every name, speed and position | **Often** |
 | `teleop/` | What each button does | **Often** |
-| `auto/` | The autonomous | **Often** |
+| `auto/` | The autos, and the actions they are made of | **Often** |
 | `statemachine/` | Decides what the robot is doing | Sometimes |
 | `subsystems/` | One file for each mechanism | Sometimes |
-| `robot/` | Finds the hardware, holds all the parts | Rarely |
+| `robot/` | `RobotConstants.java`: **every name, speed and position**. `Robot.java`: finds the hardware | **Often** |
 | `aim/` | Aiming math and field positions | Rarely |
 | `pedro/` | Position tracking setup and tuners | When tuning |
 | `tests/` | Programs for checking the robot | When something breaks |
@@ -557,7 +563,8 @@ public void init() {
     robotStates = new RobotStateMachine(robot);
     turretStates = new TurretStateMachine(robot.turret);
     poseSanity = new PoseSanity(RobotConstants.Drive.MAX_SPEED_IN_PER_S);
-    velocityFilter = new VelocityFilter(VELOCITY_FILTER_ALPHA, RobotConstants.Drive.MAX_SPEED_IN_PER_S);
+    velocityFilter = new VelocityFilter(
+            RobotConstants.Turret.VELOCITY_FILTER_ALPHA, RobotConstants.Drive.MAX_SPEED_IN_PER_S);
     createLocalizer();
 }
 ```
@@ -660,11 +667,66 @@ READY means the flywheel is up to speed, the turret is on target, and the positi
 
 # The settings file
 
-File: `config/RobotConstants.java`. If you only learn one file, learn this one. Each part of the robot has its own section.
+File: `robot/RobotConstants.java`. **Every value you might need to change is in this one file.** If you only learn one file, learn this one.
+
+Each part of the robot has its own section. The top of the file lists them:
+
+<div class="src">robot/RobotConstants.java</div>
+
+```java
+* What is where, from top to bottom:
+*   Names .......... motor, servo and sensor names in the Robot Configuration
+*   Gate ........... gate servo positions
+*   FlowerBar ...... flower bar servo positions
+*   Hood ........... hood servo positions
+*   Shooter ........ shooting speed, idle speed, and the Y shoot sequence
+*   Feed ........... intake and transfer powers
+*   Turret ......... servo directions, gears, limits, and aiming
+*   Drive .......... wheel directions, and turning to face the hive
+*   Auto ........... autonomous powers, times and positions
+*   Controls ....... how the triggers and sticks feel
+*   Odometry ....... where the two Pinpoint pods are
+*   Field .......... robot size, reset button times, and where the hives are
+*   ShooterGains ... flywheel tuning: paste the Shooter Auto Tune result here
+*   ShotData ....... hood angle and speed for each distance (switched off for now)
+*   ShooterSafety .. when a shooter fault trips
+*   Testing ........ speeds for the two setup OpModes
+```
+
+
+The sections you will change most come first.
+
+## Gate and flower bar
+
+<div class="src">robot/RobotConstants.java</div>
+
+```java
+/** The one gate in front of the shooter. */
+public static final class Gate {
+    private Gate() { }
+
+    public static double OPEN = 0.0;     // BAD WOLF. CHECK
+    public static double CLOSED = 1.0;   // BAD WOLF. CHECK
+}
+
+/** The flower bar: one servo now. */
+public static final class FlowerBar {
+    private FlowerBar() { }
+
+    public static double STOWED = 0.0;   // BAD WOLF. CHECK which end is up
+    public static double DOWN = 1.0;     // BAD WOLF. CHECK
+    /** Motion profile, servo units per second and per second squared (33950). */
+    public static double MAX_SPEED = 2.5;
+    public static double MAX_ACCEL = 15.0;
+}
+```
+
+
+To move the gate's closed position, change the `1.0` after `CLOSED`, then build and install. Nothing else needs to change. Servo positions go from 0 to 1.
 
 ## Drive
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** Mecanum drive. */
@@ -696,7 +758,7 @@ public static final class Drive {
 
 ## Intake and transfer
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** Intake motor and transfer motor. Positive power moves pollen toward the shooter. */
@@ -722,7 +784,7 @@ All powers go from 0 to 1. Everything is at full power.
 
 ## Turret
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 // Gears: each servo's 40T turns a 15T on a shared axle; a 21T on that axle turns the 45T turret.
@@ -749,7 +811,7 @@ public static final Servo.Direction RIGHT_DIRECTION = Servo.Direction.FORWARD;
 ```
 
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** Servo position with the turret pointing straight ahead. */
@@ -779,12 +841,14 @@ public static double NUDGE_MAX_DEG = 20.0;
 public static double RESET_HOLD_S = 0.9;
 /** Pollen's speed over the ground, in/s, to lead shots while driving. 0 = no lead (33950). */
 public static double BALL_GROUND_SPEED_IN_PER_S = 0.0;
+/** How much of each new speed reading is used when leading shots, 0 to 1. Lower is smoother. */
+public static double VELOCITY_FILTER_ALPHA = 0.5;
 ```
 
 
 ## Shooter
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** The two-motor shooter's speeds and the shoot sequence. */
@@ -815,7 +879,7 @@ public static final class Shooter {
     public static double BOOST_MAX_RPM = 220.0;
 
     /**
-     * true: hood angle and shooting speed follow the distance to the hive (aim/ShotTable).
+     * true: hood angle and shooting speed follow the distance to the hive (see ShotData below).
      * Leave false until Hood.POS_AT_STEEP and POS_AT_FLAT are measured on this robot, because
      * a wrong number drives the hood into its end stop.
      */
@@ -824,9 +888,9 @@ public static final class Shooter {
 ```
 
 
-## Hood and flower bar
+## Hood
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** The hood servo. */
@@ -848,23 +912,58 @@ public static final class Hood {
     public static double MAX_SPEED = 2.0;
     public static double MAX_ACCEL = 10.0;
 }
+```
 
-/** The flower bar: one servo now. */
-public static final class FlowerBar {
-    private FlowerBar() { }
 
-    public static double STOWED = 0.0;   // BAD WOLF. CHECK which end is up
-    public static double DOWN = 1.0;     // BAD WOLF. CHECK
-    /** Motion profile, servo units per second and per second squared (33950). */
-    public static double MAX_SPEED = 2.5;
-    public static double MAX_ACCEL = 15.0;
+## Gamepad feel
+
+<div class="src">robot/RobotConstants.java</div>
+
+```java
+/** How the gamepads feel. What each button does is in teleop/TeleOpBadWolf.java. */
+public static final class Controls {
+    private Controls() { }
+
+    /** A trigger pulled further than this counts as held, 0 to 1. */
+    public static double TRIGGER_HELD = 0.3;
+    /** Smaller hood stick movements are ignored, because sticks rarely rest at exactly 0. */
+    public static double HOOD_STICK_DEADBAND = 0.1;
+    /** Smaller drive inputs are ignored. Keep this below Drive.AIM_TURN_MIN. */
+    public static double DRIVE_DEADBAND = 0.05;
+}
+```
+
+
+## Odometry pods
+
+<div class="src">robot/RobotConstants.java</div>
+
+```java
+/**
+ * The two swing arm pods on the Pinpoint. UNTUNED: run the Pinpoint Tuner, then copy the numbers
+ * it shows into here. To measure by hand, use inches from the robot's turning centre.
+ */
+public static final class Odometry {
+    private Odometry() { }
+
+    public static final GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
+            GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD;
+    /** How far LEFT of centre the forward pod is (negative if it is on the right). MEASURE. */
+    public static double X_POD_OFFSET_IN = 0.0;
+    /** How far FORWARD of centre the sideways pod is (negative if it is behind). MEASURE. */
+    public static double Y_POD_OFFSET_IN = 0.0;
+    /** x must go up when the robot is pushed forward, y must go up when it is pushed left. CHECK. */
+    public static final GoBildaPinpointDriver.EncoderDirection X_POD_DIRECTION =
+            GoBildaPinpointDriver.EncoderDirection.FORWARD;
+    public static final GoBildaPinpointDriver.EncoderDirection Y_POD_DIRECTION =
+            GoBildaPinpointDriver.EncoderDirection.FORWARD;
 }
 ```
 
 
 ## Field
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /**
@@ -883,6 +982,19 @@ public static final class Field {
     public static double RESET_HOLD_S = 0.5;
     /** Two X presses within this time toggle MANUAL, seconds. */
     public static double DOUBLE_TAP_S = 0.4;
+
+    // ----- Where the hives are. The turret aims at these. -----
+    /** Each hive's pivot from the field centre along x, inches (game manual 9.6). */
+    public static final double HIVE_PIVOT_X_IN = 12.75;
+    /** From the pivot to a cell's open outer face along y, inches (FIRST's field CAD). */
+    public static final double CELL_OUTER_FACE_FROM_PIVOT_IN = 18.528;
+    /** We aim at the middle of the cell, halfway between the pivot and the outer face. */
+    public static final double CELL_CENTRE_FROM_PIVOT_IN = CELL_OUTER_FACE_FROM_PIVOT_IN / 2.0;
+    /**
+     * How far past the centre line (y = 0) the robot must go before we switch cells, inches.
+     * Without this gap the turret would swing back and forth while the robot sits on the line.
+     */
+    public static final double HALF_SWITCH_HYSTERESIS_IN = 2.0;
 }
 ```
 
@@ -1210,7 +1322,7 @@ Each servo's 40 tooth gear turns a 15 tooth gear on a shared axle. A 21 tooth ge
 
 The code does the same sum, using the tooth counts:
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 public static final double SERVO_GEAR_TEETH = 40.0;
@@ -1340,15 +1452,15 @@ This works like the robot state machine: choose one state, then do what it says.
  * Close to the centre line it keeps {@code current}.
  */
 public static Cell cellForHalf(double robotY, Cell current) {
-    if (robotY > HALF_SWITCH_HYSTERESIS_IN) return Cell.NORTH;
-    if (robotY < -HALF_SWITCH_HYSTERESIS_IN) return Cell.SOUTH;
+    if (robotY > RobotConstants.Field.HALF_SWITCH_HYSTERESIS_IN) return Cell.NORTH;
+    if (robotY < -RobotConstants.Field.HALF_SWITCH_HYSTERESIS_IN) return Cell.SOUTH;
     return current;
 }
 
 /** The point to aim at for one cell of the alliance's own hive, as {x, y} in inches. */
 public static double[] cellAimPoint(Alliance alliance, Cell cell) {
-    double x = alliance == Alliance.RED ? -HIVE_PIVOT_X_IN : HIVE_PIVOT_X_IN;
-    double y = cell == Cell.NORTH ? CELL_CENTRE_FROM_PIVOT_IN : -CELL_CENTRE_FROM_PIVOT_IN;
+    double x = alliance == Alliance.RED ? -RobotConstants.Field.HIVE_PIVOT_X_IN : RobotConstants.Field.HIVE_PIVOT_X_IN;
+    double y = cell == Cell.NORTH ? RobotConstants.Field.CELL_CENTRE_FROM_PIVOT_IN : -RobotConstants.Field.CELL_CENTRE_FROM_PIVOT_IN;
     return new double[] {x, y};
 }
 ```
@@ -1481,7 +1593,7 @@ public boolean isOnTarget() {
 
 # The shooter
 
-Files: `subsystems/ShooterController.java` and `subsystems/SecondShooterMotor.java`. The gains are in `config/ShooterGains.java`.
+Files: `subsystems/ShooterController.java` and `subsystems/SecondShooterMotor.java`. The gains are in `RobotConstants.ShooterGains`.
 
 The encoder on `shooter` measures the flywheel. Every loop the controller compares that with the target and sets the power. `shooter2` gets the same power, because both motors turn the same wheel.
 
@@ -1620,7 +1732,7 @@ public boolean isAtTarget() {
 
 ## The gains
 
-<div class="src">config/ShooterGains.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 // ----- Facts and choices. The tuner does not print these, so leave them here. -----
@@ -1668,6 +1780,30 @@ The gain schedule uses softer gains at slow speeds. `NaN` means "use the normal 
 - Both faults stay on until you press INIT again, even if the cause was only a jam.
 - The code never drives the flywheel backwards. To slow down, it coasts.
 
+The limits are in the settings file:
+
+<div class="src">robot/RobotConstants.java</div>
+
+```java
+/** When the shooter decides something is broken. Loosen these only after checking the wiring. */
+public static final class ShooterSafety {
+    private ShooterSafety() { }
+
+    /** The motors are only judged while they get at least this power. */
+    public static double ENCODER_CHECK_POWER = 0.3;
+    /** Slower than this while pushed hard looks like a dead encoder, rpm. */
+    public static double ENCODER_DEAD_RPM = 50.0;
+    /** It must look dead for this long before we call it a fault, seconds. */
+    public static double ENCODER_DEAD_S = 0.5;
+    /**
+     * How long the two motors may fight before shooter2 is cut, seconds. Keep it shorter than
+     * ENCODER_DEAD_S, so the wheel is free again before that check trips.
+     */
+    public static double FIGHT_S = 0.25;
+}
+```
+
+
 The encoder check adds up how long things have looked wrong. Half a second is a fault:
 
 <div class="src">subsystems/ShooterController.java</div>
@@ -1676,16 +1812,16 @@ The encoder check adds up how long things have looked wrong. Half a second is a 
 /** Pushed forward hard, but the wheel seems stopped or turning backwards? */
 private void checkEncoder(double measuredRpm, double dt) {
     if (encoderFault) return;
-    boolean pushed = shooterOn && lastAppliedPower >= ENCODER_CHECK_POWER;
+    boolean pushed = shooterOn && lastAppliedPower >= ShooterSafety.ENCODER_CHECK_POWER;
 
-    boolean silent = pushed && Math.abs(measuredRpm) < ENCODER_DEAD_RPM;
+    boolean silent = pushed && Math.abs(measuredRpm) < ShooterSafety.ENCODER_DEAD_RPM;
     encoderSilentS = silent ? encoderSilentS + dt : 0.0;
 
-    boolean backward = pushed && measuredRpm <= -ENCODER_DEAD_RPM;
+    boolean backward = pushed && measuredRpm <= -ShooterSafety.ENCODER_DEAD_RPM;
     encoderBackwardS = backward ? encoderBackwardS + dt : 0.0;
 
-    encoderReversed = encoderBackwardS >= ENCODER_DEAD_S;
-    encoderFault = encoderReversed || encoderSilentS >= ENCODER_DEAD_S;
+    encoderReversed = encoderBackwardS >= ShooterSafety.ENCODER_DEAD_S;
+    encoderFault = encoderReversed || encoderSilentS >= ShooterSafety.ENCODER_DEAD_S;
 }
 ```
 
@@ -1702,7 +1838,7 @@ public void update(double firstPower, double dt) {
     } else {
         fightingS = 0.0;
     }
-    if (fightingS >= FIGHT_S) fault = true;
+    if (fightingS >= RobotConstants.ShooterSafety.FIGHT_S) fault = true;
 
     double share = Math.max(0.0, Math.min(1.0, RobotConstants.Shooter.SHOOTER_2_POWER));
     setPower(fault ? 0.0 : firstPower * share);
@@ -1710,9 +1846,9 @@ public void update(double firstPower, double dt) {
 
 private boolean isFighting(double firstPower) {
     // At low power a slow wheel is normal, so only judge when it is driven hard enough.
-    if (firstPower < ShooterController.ENCODER_CHECK_POWER) return false;
+    if (firstPower < RobotConstants.ShooterSafety.ENCODER_CHECK_POWER) return false;
 
-    double stoppedTicksPerS = ShooterController.ENCODER_DEAD_RPM * ticksPerRev / 60.0;
+    double stoppedTicksPerS = RobotConstants.ShooterSafety.ENCODER_DEAD_RPM * ticksPerRev / 60.0;
     double v1 = first.getVelocity();
     double v2 = second.getVelocity();
 
@@ -1740,28 +1876,33 @@ A wheel this slow is also easy to jam. If pollen reaches it while it idles (for 
 
 1. Measure the servo position at the hood's steepest and flattest angles, and put them in `RobotConstants.Hood`.
 2. Set `SHOT_TABLE_ENABLED = true`.
-3. Shoot from several distances and correct the table. Its numbers come from 33950's simulation.
+3. Shoot from several distances and correct the table in `RobotConstants.ShotData`. Its numbers come from 33950's simulation.
 
-<div class="src">aim/ShotTable.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** Turret centre to the cell's aim point, inches. */
 public static double[] DISTANCE_IN = {36, 40, 44, 48, 52, 56, 60, 64, 68, 72};
 
-/** Hood angle at each distance, degrees back from vertical. Simulated: needs real shots. */
+/** Hood angle at each distance, degrees back from vertical. */
 public static double[] HOOD_DEG = {15, 15, 17, 18, 19, 21, 23, 24, 25, 25};
 
-/** Flywheel speed at each distance, rpm, before RPM_SCALE. Simulated: needs real shots. */
+/** Flywheel speed at each distance, rpm, before RPM_SCALE. */
 public static double[] RPM = {3180, 3180, 3190, 3220, 3250, 3270, 3280, 3320, 3330, 3350};
+```
 
+
+<div class="src">aim/ShotTable.java</div>
+
+```java
 /** Reads one column of the table at a distance, on the straight line between its two rows. */
 private static double interpolate(double[] column, double distanceIn) {
-    double distance = Double.isNaN(distanceIn) ? DEFAULT_DISTANCE_IN : distanceIn;
-    if (distance <= DISTANCE_IN[0]) return column[0];
-    for (int i = 1; i < DISTANCE_IN.length; i++) {
-        if (distance <= DISTANCE_IN[i]) {
-            double rowGap = DISTANCE_IN[i] - DISTANCE_IN[i - 1];
-            double fraction = (distance - DISTANCE_IN[i - 1]) / rowGap;
+    double distance = Double.isNaN(distanceIn) ? ShotData.DEFAULT_DISTANCE_IN : distanceIn;
+    if (distance <= ShotData.DISTANCE_IN[0]) return column[0];
+    for (int i = 1; i < ShotData.DISTANCE_IN.length; i++) {
+        if (distance <= ShotData.DISTANCE_IN[i]) {
+            double rowGap = ShotData.DISTANCE_IN[i] - ShotData.DISTANCE_IN[i - 1];
+            double fraction = (distance - ShotData.DISTANCE_IN[i - 1]) / rowGap;
             return column[i - 1] + fraction * (column[i] - column[i - 1]);
         }
     }
@@ -2121,144 +2262,450 @@ public String pinpointStatus() {
 ```
 
 
-# Autonomous
+# Autonomous: making your own
 
-File: `auto/AutonomousGeetha.java`. **Place the robot facing the hive.** The turret stays straight ahead in auto.
-
-| Step | What it does | Time |
-|---|---|---|
-| SHOOT | The same sequence as the Y button | Up to 3.8 s |
-| PAUSE | Stand still | 0.5 s |
-| STRAFE_LEFT | Strafe left at half power | 0.4 s |
-| BACK_UP | Drive back at half power | 0.7 s |
-| STRAFE_LEFT_AGAIN | Strafe left at half power | 0.8 s |
-| DONE | Everything off | |
-
-The steps and times are at the top of the file:
+An auto is a list of actions. **Each action is one function call**, and each one finishes before the next one starts. This is our whole auto:
 
 <div class="src">auto/AutonomousGeetha.java</div>
 
 ```java
-// CHECK all of these on the field.
-private static final double DRIVE_POWER = 0.5;
-private static final double PAUSE_S = 0.5;
-private static final double STRAFE_LEFT_S = 0.4;
-private static final double BACK_UP_S = 0.7;
-private static final double STRAFE_LEFT_AGAIN_S = 0.8;
+@Autonomous(name = "Autonomous Geetha", group = "Robot")
+public class AutonomousGeetha extends AutoBase {
 
-private enum Step { SHOOT, PAUSE, STRAFE_LEFT, BACK_UP, STRAFE_LEFT_AGAIN, DONE }
+    @Override
+    public void runAuto() {
+        shoot();
+        shooterOff();
+        waitSeconds(Auto.PAUSE_S);
+        strafeLeft(Auto.STRAFE_LEFT_S);
+        driveBackward(Auto.BACK_UP_S);
+        strafeLeft(Auto.STRAFE_LEFT_AGAIN_S);
+    }
+}
 ```
 
 
-## The loop
+Its times are in the settings file:
 
-<div class="src">auto/AutonomousGeetha.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
-@Override
-public void loop() {
-    double nowS = getRuntime();
-    double dt = nowS - lastLoopS;
-    lastLoopS = nowS;
-    double stepTimeS = nowS - stepStartS;
+// ----- AutonomousGeetha: how long each step lasts, seconds -----
+public static double PAUSE_S = 0.5;
+public static double STRAFE_LEFT_S = 0.4;
+public static double BACK_UP_S = 0.7;
+public static double STRAFE_LEFT_AGAIN_S = 0.8;
+```
 
-    switch (step) {
-        case SHOOT:
-            // Press "Y" on the first loop only, because a second press would cancel it.
-            // If the shooter has a fault the sequence stops (or never starts), so we drive anyway.
-            inputs.shootPressed = !shootWasPressed;
-            if (shootWasPressed && !stateMachine.sequence().running()) goTo(Step.PAUSE);
-            shootWasPressed = true;
-            break;
 
-        case PAUSE:
-            robot.drive.stop();
-            if (stepTimeS >= PAUSE_S) goTo(Step.STRAFE_LEFT);
-            break;
+**Place the robot facing the hive for this auto.** It drives by time, so it does not know where it is and the turret stays straight ahead. The times come from the old robot, so retime them on the field.
 
-        case STRAFE_LEFT:
-            strafeLeft();
-            if (stepTimeS >= STRAFE_LEFT_S) goTo(Step.BACK_UP);
-            break;
+## Two kinds of auto
 
-        case BACK_UP:
-            robot.drive.drive(-DRIVE_POWER, 0, 0, 1.0);
-            if (stepTimeS >= BACK_UP_S) goTo(Step.STRAFE_LEFT_AGAIN);
-            break;
+| Start your class with | How it drives | The turret | When to use it |
+|---|---|---|---|
+| `extends AutoBase` | By time: `driveForward(0.5)` | Straight ahead | Now. It needs no Pedro tuning |
+| `extends PedroAutoBase` | To positions: `driveTo(...)` | Aims at the hive by itself | After all three Pedro tuners are done |
 
-        case STRAFE_LEFT_AGAIN:
-            strafeLeft();
-            if (stepTimeS >= STRAFE_LEFT_AGAIN_S) goTo(Step.DONE);
-            break;
+Driving to positions is much more accurate. A timed move changes when the battery gets weaker.
 
-        case DONE:
-            stopEverything();
-            break;
+## Make a new auto in four steps
+
+1. In the `auto` folder, make a new Java class, such as `MyAuto`.
+2. Copy this into it, under the `package` line:
+
+```java
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+
+@Autonomous(name = "My Auto", group = "Robot")
+public class MyAuto extends AutoBase {
+
+    @Override
+    public void runAuto() {
+        shoot();
+        driveForward(0.5);
+        intakeFor(1.0);
+        driveBackward(0.5);
+        shoot();
     }
+}
+```
 
-    // Once we are done, nothing may switch a motor back on.
-    if (step != Step.DONE) updateMechanisms(nowS, dt);
+3. Change the actions inside `runAuto()`.
+4. Build and install. "My Auto" is now in the Driver Station's autonomous list.
+
+## Every action you can call
+
+These work in **both** kinds of auto:
+
+| Call | What the robot does |
+|---|---|
+| `shoot();` | Aims, spins up, shoots everything, stops |
+| `shooterOff();` | Stops the flywheel instead of idling. `shoot()` turns it back on |
+| `intakeFor(1.0);` | Collects for 1 second, then stops |
+| `startIntake();` | Starts collecting **and carries on**, so the robot can drive too |
+| `stopIntake();` | Stops collecting |
+| `outtakeFor(0.5);` | Pushes pollen out for half a second |
+| `flowerBarDown();` `flowerBarUp();` | Moves the flower bar |
+| `openGate();` `closeGate();` | Moves the gate. `shoot()` already does this |
+| `turretForward();` | Locks the turret straight ahead |
+| `turretAim();` | Aims at the hive again |
+| `driveForward(0.5);` `driveBackward(0.5);` | Drives for half a second |
+| `strafeLeft(0.5);` `strafeRight(0.5);` | Slides sideways for half a second |
+| `turnLeft(0.5);` `turnRight(0.5);` | Turns for half a second |
+| `waitSeconds(0.5);` | Waits, while everything keeps working |
+
+These only work in a **Pedro** auto:
+
+| Call | What the robot does |
+|---|---|
+| `startAt(position);` | Tells the robot where it was placed. **Always first** |
+| `driveTo(position);` | Drives in a straight line, turning on the way |
+| `curveTo(bend, position);` | Drives in a curve that bends toward `bend` |
+| `turnTo(90);` | Turns on the spot to face 90 degrees |
+
+**Never use `sleep()` in an auto.** It freezes the shooter and the turret. Use `waitSeconds()`.
+
+## Doing two things at once
+
+Functions that start with `start` do not wait. This collects while driving:
+
+```java
+startIntake();
+driveForward(1.0);
+stopIntake();
+```
+
+The flower bar, gate and turret functions do not wait either. If the next action needs the flower bar to be down already, add `waitSeconds(0.5);` after it.
+
+## Making your own action
+
+If you use the same few lines more than once, give them a name. Write this under `runAuto()`:
+
+```java
+private void collectAndShoot() {
+    startIntake();
+    driveForward(0.6);
+    stopIntake();
+    driveBackward(0.6);
+    shoot();
+}
+```
+
+Now the auto can be this short:
+
+```java
+public void runAuto() {
+    shoot();
+    collectAndShoot();
+    collectAndShoot();
+}
+```
+
+To use an action in every auto, put it in `AutoBase.java` and make it `public`.
+
+# Autonomous with Pedro Pathing
+
+Pedro Pathing drives the robot to positions on the field. It reads the Pinpoint many times a second and corrects the wheels, so the robot goes to the right place even if it gets bumped.
+
+**It needs all three Pedro tuners first.** Before that, a Pedro auto stops at INIT with the message "Foresight is not tuned". See "First time on the robot".
+
+## Positions on the field
+
+A position is three numbers: x, y and heading.
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="100%" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#234"/></marker></defs>
+<rect x="235" y="30" width="250" height="250" fill="#f7f7f4" stroke="#456" stroke-width="2"/>
+<path d="M235 30V280" stroke="#c33" stroke-width="6"/><path d="M485 30V280" stroke="#36c" stroke-width="6"/>
+<g stroke="#234" stroke-width="1.6" marker-end="url(#c)"><path d="M360 155H462"/><path d="M360 155V50"/></g><circle cx="360" cy="155" r="4" fill="#234"/>
+<circle cx="337" cy="155" r="6" fill="#c33"/><circle cx="383" cy="155" r="6" fill="#36c"/>
+<rect x="277" y="80" width="25" height="25" fill="#e9f7ec" stroke="#272"/><path d="M289 92H318" stroke="#272" stroke-width="2"/>
+<g fill="#234"><text x="425" y="147">+X</text><text x="368" y="62">+Y</text><text x="366" y="196">center is (0, 0)</text><text x="225" y="160" text-anchor="end" fill="#a22">RED side</text><text x="495" y="160" fill="#24a">BLUE side</text><text x="360" y="306" text-anchor="middle">audience</text><text x="225" y="98" text-anchor="end">SHOOT_SPOT (-40, 36), heading 0</text><path d="M228 94H275" stroke="#272"/><text x="495" y="60">dots: the two hives</text></g>
+</svg>
+
+- **x and y** are inches from the center of the field. +X is toward BLUE and +Y is away from the audience.
+- **Heading** is the way the robot faces, in degrees. 0 faces the BLUE side, 90 faces away from the audience, 180 faces the RED side, and -90 faces the audience.
+- The position is the **center** of the robot, not its edge.
+
+**Write every position for RED.** For BLUE, the code turns it half way around the field for you:
+
+<div class="src">auto/PedroAutoBase.java</div>
+
+```java
+/** BLUE's side is RED's side turned half way round the middle of the field. */
+private Pose forAlliance(Pose redPose) {
+    if (alliance == Alliance.RED) return redPose;
+    return new Pose(-redPose.x(), -redPose.y(), AimMath.wrap(redPose.heading() + Math.PI));
+}
+```
+
+
+So (-40, 36) facing 0 for RED becomes (40, -36) facing 180 for BLUE. You make one auto and it works for both. Pick the alliance during INIT with D-pad left or right.
+
+All positions go in the settings file:
+
+<div class="src">robot/RobotConstants.java</div>
+
+```java
+// ----- ExamplePedroAuto: MADE-UP positions, written for RED -----
+// position(x, y, heading): inches from the field centre, and degrees. 0 faces BLUE.
+public static final Pose SHOOT_SPOT = PedroAutoBase.position(-40, 36, 0);
+public static final Pose COLLECT_SPOT = PedroAutoBase.position(-20, 50, 0);
+public static final Pose CURVE_POINT = PedroAutoBase.position(-30, 55, 0);
+public static final Pose PARK_SPOT = PedroAutoBase.position(-55, 50, 0);
+/** How long to keep collecting after arriving, seconds. */
+public static double COLLECT_S = 0.5;
+```
+
+
+## How to find a position
+
+1. Run TeleOp and do the X reset in the RED corner.
+2. Push or drive the robot to the spot you want.
+3. Read "Position" on the Driver Station: it shows x, y and heading.
+4. Type those three numbers into `RobotConstants.Auto`.
+
+## A full example
+
+`ExamplePedroAuto.java` shoots, collects more, comes back and shoots again:
+
+<div class="src">auto/ExamplePedroAuto.java</div>
+
+```java
+/**
+ * An example auto with Pedro Pathing: shoot, collect more pollen, come back, and shoot again.
+ *
+ * THE POSITIONS ARE MADE UP. Change them in RobotConstants.Auto, check that nothing on the field is
+ * in the way, then delete the @Disabled line to show this auto on the Driver Station.
+ *
+ * Start in the reset corner, the same place as when you hold X in TeleOp.
+ */
+@Disabled
+@Autonomous(name = "Example Pedro Auto", group = "Robot")
+public class ExamplePedroAuto extends PedroAutoBase {
+
+    @Override
+    public void runAuto() {
+        startAt(FieldTargets.resetPose(Alliance.RED));
+
+        // Shoot the pollen we start with.
+        driveTo(Auto.SHOOT_SPOT);
+        shoot();
+
+        // Collect more while driving.
+        startIntake();
+        driveTo(Auto.COLLECT_SPOT);
+        waitSeconds(Auto.COLLECT_S);
+        stopIntake();
+
+        // Come back in a curve and shoot again.
+        curveTo(Auto.CURVE_POINT, Auto.SHOOT_SPOT);
+        shoot();
+
+        driveTo(Auto.PARK_SPOT);
+    }
+}
+```
+
+
+**The positions are made up.** Before you run it:
+
+1. Finish the three Pedro tuners.
+2. Measure real positions and check that nothing on the field is in the way.
+3. Delete the `@Disabled` line above the class. That line hides it from the Driver Station.
+4. Test with plenty of space and a hand on the STOP button.
+
+## Adding a stop to the route
+
+To drive somewhere new and shoot, add the position to `RobotConstants.Auto`:
+
+```java
+public static final Pose SECOND_SPOT = PedroAutoBase.position(-45, 20, 0);
+```
+
+Then call it in your auto:
+
+```java
+driveTo(Auto.SECOND_SPOT);
+shoot();
+```
+
+## Straight lines and curves
+
+<div class="src">auto/PedroAutoBase.java</div>
+
+```java
+/** Drives in a straight line, turning to the new heading on the way. */
+public void driveTo(Pose redPose) {
+    Pose from = follower.pose();
+    Pose to = forAlliance(redPose);
+    if (from.distance(to) < SHORTEST_PATH_IN) {
+        holdUntilTurned(to);
+        return;
+    }
+    follow(line(from, to).linear(from, to));
+}
+
+/** Drives in a curve that bends toward a point, to go around something. */
+public void curveTo(Pose redBendToward, Pose redPose) {
+    Pose from = follower.pose();
+    Pose to = forAlliance(redPose);
+    follow(curve(from, forAlliance(redBendToward), to).linear(from, to));
+}
+```
+
+
+- `line(from, to)` is a straight path from where the robot is now.
+- `curve(from, bend, to)` pulls the path toward the bend point. The robot does not touch that point.
+- `linear(from, to)` turns the robot smoothly from the old heading to the new one.
+
+Pedro has other headings too. `.tangent()` faces the way the robot is driving, and `.constant(heading)` never turns.
+
+## What stops it from going wrong
+
+<div class="src">auto/PedroAutoBase.java</div>
+
+```java
+/** Follows a path until it is finished, takes too long, or we no longer know where we are. */
+private void follow(Path path) {
+    if (!running() || pose() == null) return;
+    double endS = nowS() + RobotConstants.Auto.DRIVE_TIMEOUT_S;
+    follower.follow(path);
+    while (running() && follower.following()) {
+        loopOnce();
+        if (pose() == null || nowS() >= endS) {
+            follower.stop();   // something is wrong: do not keep pushing
+            loopOnce();
+            return;
+        }
+    }
+}
+```
+
+
+Each drive stops when it arrives, when it takes longer than `DRIVE_TIMEOUT_S`, or when the Pinpoint stops working. After a problem, the auto goes on to the next action. If the position is lost, Pedro drives are skipped, but `shoot()` still runs.
+
+# How the auto actions work
+
+You do not need this chapter to make an auto. It explains `AutoBase.java`.
+
+## One loop of the robot
+
+Every action calls `loopOnce()` again and again until it is finished:
+
+<div class="src">auto/AutoBase.java</div>
+
+```java
+/** One loop of the whole robot. Every action calls this again and again until it is finished. */
+final void loopOnce() {
+    double now = nowS();
+    double dt = now - lastLoopS;
+    lastLoopS = now;
+
+    updateDriving();
+    turretStates.update(pose(), 0, 0, alliance, now);
+    inputs.shootRpm = RobotConstants.Shooter.SHOOT_RPM;
+    if (RobotConstants.Shooter.SHOT_TABLE_ENABLED) {
+        inputs.shootRpm = ShotTable.rpmAt(turretStates.distanceIn());
+        robot.hood.setAngleDeg(ShotTable.hoodDegAt(turretStates.distanceIn()));
+    }
+    inputs.nowS = now;
+    robotStates.update(inputs);
+    inputs.shootPressed = false;
+    robot.update(dt);
     showTelemetry();
 }
 ```
 
 
-Every step has the same shape: do something, and if enough time has passed, go to the next step.
+It is almost the same list as TeleOp's `loop()`, with the same state machines. That is why shooting works the same way in both.
 
-<div class="src">auto/AutonomousGeetha.java</div>
+## Waiting without freezing
+
+<div class="src">auto/AutoBase.java</div>
 
 ```java
-private void goTo(Step next) {
-    step = next;
-    stepStartS = getRuntime();
-}
-
-private void strafeLeft() {
-    robot.drive.drive(0, -DRIVE_POWER, 0, 1.0);
-}
-
-/** The state machine decides what each mechanism should do, then the robot does it. */
-private void updateMechanisms(double nowS, double dt) {
-    inputs.shootRpm = RobotConstants.Shooter.SHOOT_RPM;
-    inputs.shooterOff = step != Step.SHOOT;   // no need to idle the flywheel after shooting
-    inputs.nowS = nowS;
-    stateMachine.update(inputs);
-    robot.update(dt);
+/** Waits, while the shooter, turret and servos keep working. */
+public void waitSeconds(double seconds) {
+    double endS = nowS() + seconds;
+    while (running() && nowS() < endS) loopOnce();
 }
 ```
 
 
-`updateMechanisms` uses the same `RobotStateMachine` as TeleOp, so shooting works the same in both.
+`sleep(500)` would do nothing for half a second. This keeps running the robot until the time is up. `running()` turns false when STOP is pressed, so every action ends at once.
 
-## Adding a step
+## Shooting
 
-To drive forward for half a second at the end:
+It "presses Y" for one loop, then waits for the shoot sequence to finish.
 
-1. Add the name to the list: `STRAFE_LEFT_AGAIN, FORWARD, DONE`.
-2. In `STRAFE_LEFT_AGAIN`, change `goTo(Step.DONE)` to `goTo(Step.FORWARD)`.
-3. Add the new case:
+<div class="src">auto/AutoBase.java</div>
 
 ```java
-case FORWARD:
-    robot.drive.drive(DRIVE_POWER, 0, 0, 1.0);
-    if (stepTimeS >= 0.5) goTo(Step.DONE);
-    break;
+/** Aims, spins up, shoots everything, and stops. The same as pressing Y. */
+public void shoot() {
+    waitForTurret();
+    inputs.shooterOff = false;
+    inputs.shootPressed = true;
+    loopOnce();   // the "press" lasts for one loop
+    // With a shooter fault the sequence never starts, so the auto just carries on.
+    while (running() && robotStates.sequence().running()) loopOnce();
+}
+
+private void waitForTurret() {
+    double endS = nowS() + RobotConstants.Auto.AIM_TIMEOUT_S;
+    loopOnce();   // gives the turret its newest angle before we ask if it is there
+    while (running() && !robot.turret.isOnTarget() && nowS() < endS) loopOnce();
+}
 ```
 
-## Retiming it
 
+## Driving by time
 
-The path and times come from our old auto. The rebuilt robot will not move the same distance in the same time, so **retime them on the field**. The times are at the top of the file. If the shooter has a fault, it skips shooting and still drives.
-
-Later, Pedro Pathing can replace these timed moves with real paths. `Constants.createFollower()` is ready for that once all three Pedro tuners are done.
-
-<div class="src">pedro/Constants.java</div>
+<div class="src">auto/AutoBase.java</div>
 
 ```java
-/** Follows paths in autonomous. Needs all three tuners done first. */
-public static Follower createFollower(HardwareMap hardwareMap) {
-    Foresight foresight = createForesight(); // first, so an untuned robot stops right away
-    return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), foresight);
+public void strafeLeft(double seconds) {
+    driveFor(0, -RobotConstants.Auto.DRIVE_POWER, 0, seconds);
+}
+
+private void driveFor(double forward, double strafeRight, double turnRight, double seconds) {
+    if (!running()) return;
+    drive(forward, strafeRight, turnRight);
+    waitSeconds(seconds);
+    stopDriving();
+}
+```
+
+
+<!-- pagebreak -->
+
+## Starting and stopping
+
+`finally` always runs, even after an error or STOP, so no motor is ever left on.
+
+<div class="src">auto/AutoBase.java</div>
+
+```java
+@Override
+public final void runOpMode() {
+    setUp();
+    while (opModeInInit()) {
+        chooseAlliance();
+        telemetry.addData("Alliance", "%s (dpad left RED, dpad right BLUE)", alliance);
+        showInitHelp();
+        telemetry.update();
+        idle();
+    }
+    try {
+        lastLoopS = nowS();
+        if (running()) runAuto();
+    } finally {
+        // Runs at the end, on STOP, and after an error: never leave a motor on.
+        stopDriving();
+        robot.stop();
+    }
 }
 ```
 
@@ -2285,7 +2732,7 @@ The two odometry pods plug into the Pinpoint, not into the hub. The turret servo
 
 These names are in the code exactly once:
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** Names must match the Robot Configuration on the Driver Station exactly. */
@@ -2335,8 +2782,8 @@ public void loop() {
     if (!held) pickMotor();
 
     double power = 0.0;
-    if (gamepad1.a && !gamepad1.b) power = TEST_POWER;
-    if (gamepad1.b && !gamepad1.a) power = -TEST_POWER;
+    if (gamepad1.a && !gamepad1.b) power = RobotConstants.Testing.MOTOR_POWER;
+    if (gamepad1.b && !gamepad1.a) power = -RobotConstants.Testing.MOTOR_POWER;
 
     runOnlySelected(power);
     showSelected(power);
@@ -2357,7 +2804,7 @@ Only one motor can ever run, so the two shooter motors cannot fight here.
 
 To flip a motor, change `FORWARD` to `REVERSE`, or the other way around:
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 public static final DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
@@ -2395,7 +2842,7 @@ private void select(Selected wanted) {
 }
 
 private void moveSlowly(double dt) {
-    double maxStep = SLEW_DEG_PER_S * dt;
+    double maxStep = RobotConstants.Testing.TURRET_SPEED_DEG_PER_S * dt;
     double error = targetDeg - commandDeg;
     if (Math.abs(error) <= maxStep) {
         commandDeg = targetDeg;
@@ -2412,7 +2859,7 @@ private void moveSlowly(double dt) {
 
 Put the robot's width and the distance from its center to its back into `RobotConstants.Field`. The X reset uses them.
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 /** Robot centre to its back, and its width, inches. MEASURE: these are 33950's robot. */
@@ -2429,14 +2876,14 @@ Run them in order from Pedro's tuning page. After each one, copy the result, the
 | Tuner | Copy the result into |
 |---|---|
 | 1. Mecanum Tuner | The four directions in `RobotConstants.Drive` |
-| 2. Pinpoint Tuner (choose SWING_ARM) | The marked block in `pedro/Constants.java` |
+| 2. Pinpoint Tuner (choose SWING_ARM) | The offsets and directions in `RobotConstants.Odometry` |
 | 3. Foresight Tuner | The marked line in `pedro/Constants.java` |
 
 Auto aim needs the first two. The third is only for autonomous paths.
 
 The Mecanum result goes here:
 
-<div class="src">config/RobotConstants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
 // BAD WOLF. CHECK with the Pedro Mecanum Tuner.
@@ -2447,27 +2894,30 @@ public static final DcMotorSimple.Direction BACK_RIGHT_DIRECTION = DcMotorSimple
 ```
 
 
-The Pinpoint result replaces this block. The zeros are the pod offsets that still need measuring:
+The Pinpoint result goes here. The zeros are the pod offsets that still need measuring:
 
-<div class="src">pedro/Constants.java</div>
+<div class="src">robot/RobotConstants.java</div>
 
 ```java
-// ===== 2. PINPOINT TUNER: paste its code over this block. UNTUNED =====
-// To measure by hand instead, in inches from the robot's turning centre:
-//   xPodOffset: how far LEFT the forward pod is (negative if it is on the right)
-//   yPodOffset: how far FORWARD the sideways pod is (negative if it is behind)
-// Directions: x must go up when pushed forward, y must go up when pushed left.
-public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
-    c.name.set(RobotConstants.Names.PINPOINT);
-    c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD);
-    c.xPodOffset.set(0.0); // UNTUNED
-    c.yPodOffset.set(0.0); // UNTUNED
-    c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
-    c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
-    c.globalDistanceUnit.set(DistanceUnit.INCH);
-    c.offsetUnits.set(DistanceUnit.INCH);
-});
-// ===== end of Pinpoint block =====
+/**
+ * The two swing arm pods on the Pinpoint. UNTUNED: run the Pinpoint Tuner, then copy the numbers
+ * it shows into here. To measure by hand, use inches from the robot's turning centre.
+ */
+public static final class Odometry {
+    private Odometry() { }
+
+    public static final GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
+            GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD;
+    /** How far LEFT of centre the forward pod is (negative if it is on the right). MEASURE. */
+    public static double X_POD_OFFSET_IN = 0.0;
+    /** How far FORWARD of centre the sideways pod is (negative if it is behind). MEASURE. */
+    public static double Y_POD_OFFSET_IN = 0.0;
+    /** x must go up when the robot is pushed forward, y must go up when it is pushed left. CHECK. */
+    public static final GoBildaPinpointDriver.EncoderDirection X_POD_DIRECTION =
+            GoBildaPinpointDriver.EncoderDirection.FORWARD;
+    public static final GoBildaPinpointDriver.EncoderDirection Y_POD_DIRECTION =
+            GoBildaPinpointDriver.EncoderDirection.FORWARD;
+}
 ```
 
 
@@ -2487,7 +2937,7 @@ The tuners themselves are listed in `pedro/Tuning.java`:
 <div class="src">pedro/Tuning.java</div>
 
 ```java
-/** Odometry pod directions and offsets. Choose SWING_ARM pods. */
+/** Odometry pod directions and offsets. Choose SWING_ARM pods. Copy them into RobotConstants.Odometry. */
 @Tuner(name = "2. Pinpoint Tuner")
 public static Procedure pinpointTuner() {
     return new PinpointTuner();
@@ -2500,7 +2950,7 @@ public static Procedure pinpointTuner() {
 
 **The flywheel starts as soon as you press PLAY.** It runs by itself for under 2 minutes, then shows PASS or FAIL. B aborts.
 
-- PASS: the new gains work until the app restarts. To keep them, copy the printed block into `config/ShooterGains.java` between PASTE START and PASTE END.
+- PASS: the new gains work until the app restarts. To keep them, copy the printed block into `RobotConstants.ShooterGains`, between PASTE START and PASTE END.
 - FAIL: nothing changes. Read the reason, fix it, and press A to try again.
 
 It works on a copy of the gains, so a failed tune cannot break anything:
@@ -2525,7 +2975,7 @@ private List<String> finishTune(FlywheelTunerCore.Result result) {
     lines.addAll(FlywheelTunerCore.table(result));
     if (result.pass) {
         lines.add("APPLIED LIVE: TeleOp uses these gains until the app restarts.");
-        lines.add("NOT SAVED until you paste this block into config/ShooterGains.java:");
+        lines.add("NOT SAVED until you paste this block into robot/RobotConstants.java (ShooterGains):");
     } else {
         lines.add("NOT APPLIED: the robot keeps its old gains.");
     }
@@ -2577,7 +3027,9 @@ Check the gate, hood and flower bar positions. Then reset in the corner, drive a
 | Change the starting hood position | `RobotConstants.Hood.DEFAULT_POS` |
 | Rename a device | `RobotConstants.Names`, and the Driver Station |
 | Swap what a button does | `handleOtherButtons()` in `TeleOpBadWolf.java` |
-| Change the auto | The times and steps in `AutonomousGeetha.java` |
+| Change what the auto does | The list of actions in `AutonomousGeetha.java` |
+| Change auto times or positions | `RobotConstants.Auto` |
+| Fix a trigger that is too sensitive | `RobotConstants.Controls.TRIGGER_HELD` |
 
 Good values found with the D-pad or hood stick are lost when the OpMode stops. Write them into `RobotConstants.java` to keep them.
 
@@ -2651,6 +3103,9 @@ If you change a number on purpose, such as the 2 seconds, a test may fail. Read 
 | Aim is good at first, then drifts | Run the Pinpoint Tuner. Check that the pods touch the floor |
 | "no position" | The Pinpoint's cable, its name, and that it is not on I2C bus 0 |
 | "OUT OF REACH" | Normal when the hive is behind the robot. Turn the robot |
+| "Foresight is not tuned" at INIT | Run all three Pedro tuners, or use an auto that extends `AutoBase` |
+| Auto drives to the wrong place | The start position, the alliance picked at INIT, then the Pinpoint Tuner |
+| An auto is missing from the list | Delete its `@Disabled` line, then build and install |
 | Robot drives strangely | Run the Mecanum Tuner and copy its directions |
 | Flywheel pulses while idling | Raise `IDLE_RPM` |
 

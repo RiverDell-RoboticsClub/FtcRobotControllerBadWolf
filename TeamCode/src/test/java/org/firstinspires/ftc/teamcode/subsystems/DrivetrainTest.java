@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
@@ -81,7 +81,7 @@ public class DrivetrainTest {
     @Test
     public void smallestAimingTurnStillReachesTheWheels() {
         double turn = RobotConstants.Drive.AIM_TURN_MIN;
-        assertTrue(turn > Drivetrain.DEADBAND);
+        assertTrue(turn > RobotConstants.Controls.DRIVE_DEADBAND);
         drive.drive(0, 0, turn, 1);
         assertPowers(turn, -turn, turn, -turn);
     }

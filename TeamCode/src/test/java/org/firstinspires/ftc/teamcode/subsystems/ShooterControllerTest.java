@@ -6,7 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-import org.firstinspires.ftc.teamcode.config.ShooterGains;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterGains;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -23,13 +24,13 @@ public class ShooterControllerTest {
 
     @Before
     public void shortenEncoderCheck() {
-        savedDeadS = ShooterController.ENCODER_DEAD_S;
-        ShooterController.ENCODER_DEAD_S = 0.08; // so the tests do not wait half a second each
+        savedDeadS = RobotConstants.ShooterSafety.ENCODER_DEAD_S;
+        RobotConstants.ShooterSafety.ENCODER_DEAD_S = 0.08; // so the tests do not wait half a second each
     }
 
     @After
     public void restoreEncoderCheck() {
-        ShooterController.ENCODER_DEAD_S = savedDeadS;
+        RobotConstants.ShooterSafety.ENCODER_DEAD_S = savedDeadS;
     }
 
     @Test

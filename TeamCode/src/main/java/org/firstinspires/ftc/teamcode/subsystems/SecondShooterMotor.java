@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * The shooter's second motor. It turns the same flywheel as the first motor, so it just copies the
@@ -17,12 +17,6 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Ported from team 33950 (BioHORS).
  */
 public final class SecondShooterMotor {
-
-    /**
-     * How long the motors may fight before this one is cut, seconds. It is shorter than
-     * ShooterController.ENCODER_DEAD_S, so the wheel is free again before that check trips.
-     */
-    static final double FIGHT_S = 0.25;
 
     /** The most time one loop can add, seconds, so a single slow loop never looks like a fight. */
     static final double MAX_LOOP_S = 0.05;
@@ -50,7 +44,7 @@ public final class SecondShooterMotor {
         } else {
             fightingS = 0.0;
         }
-        if (fightingS >= FIGHT_S) fault = true;
+        if (fightingS >= RobotConstants.ShooterSafety.FIGHT_S) fault = true;
 
         double share = Math.max(0.0, Math.min(1.0, RobotConstants.Shooter.SHOOTER_2_POWER));
         setPower(fault ? 0.0 : firstPower * share);
@@ -67,9 +61,9 @@ public final class SecondShooterMotor {
 
     private boolean isFighting(double firstPower) {
         // At low power a slow wheel is normal, so only judge when it is driven hard enough.
-        if (firstPower < ShooterController.ENCODER_CHECK_POWER) return false;
+        if (firstPower < RobotConstants.ShooterSafety.ENCODER_CHECK_POWER) return false;
 
-        double stoppedTicksPerS = ShooterController.ENCODER_DEAD_RPM * ticksPerRev / 60.0;
+        double stoppedTicksPerS = RobotConstants.ShooterSafety.ENCODER_DEAD_RPM * ticksPerRev / 60.0;
         double v1 = first.getVelocity();
         double v2 = second.getVelocity();
 

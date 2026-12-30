@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.junit.After;
 import org.junit.Test;
 

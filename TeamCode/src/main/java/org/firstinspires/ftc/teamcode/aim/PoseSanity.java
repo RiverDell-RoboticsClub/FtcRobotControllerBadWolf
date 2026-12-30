@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.aim;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * Catches a position the robot cannot really have. The Pinpoint can say it is ready and still give

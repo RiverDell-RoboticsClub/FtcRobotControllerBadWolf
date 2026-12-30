@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.aim;
 
 import com.pedropathing.math.Pose;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * Aims by turning the whole robot, for MANUAL mode when the turret is locked forward.

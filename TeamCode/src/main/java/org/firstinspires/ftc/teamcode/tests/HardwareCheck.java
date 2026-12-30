@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
-import org.firstinspires.ftc.teamcode.config.RobotConstants.Names;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.Names;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +26,6 @@ import java.util.List;
  */
 @TeleOp(name = "Hardware Check", group = "Setup")
 public class HardwareCheck extends OpMode {
-
-    private static final double TEST_POWER = 0.3;
 
     private static final String WHEEL_HINT = "This wheel rolls the robot FORWARD.";
     private static final String SHOOTER_HINT = "The flywheel throws pollen OUT. Both shooter motors "
@@ -84,8 +82,8 @@ public class HardwareCheck extends OpMode {
         if (!held) pickMotor();
 
         double power = 0.0;
-        if (gamepad1.a && !gamepad1.b) power = TEST_POWER;
-        if (gamepad1.b && !gamepad1.a) power = -TEST_POWER;
+        if (gamepad1.a && !gamepad1.b) power = RobotConstants.Testing.MOTOR_POWER;
+        if (gamepad1.b && !gamepad1.a) power = -RobotConstants.Testing.MOTOR_POWER;
 
         runOnlySelected(power);
         showSelected(power);

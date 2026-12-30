@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.tuning.shooter;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * The shooter tuner's settings: which speeds it tunes, what it tries, and what counts as a pass.

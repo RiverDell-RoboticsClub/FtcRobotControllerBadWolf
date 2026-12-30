@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.aim.VelocityFilter;
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.statemachine.RobotStateMachine;
@@ -50,13 +50,6 @@ import org.firstinspires.ftc.teamcode.statemachine.TurretStateMachine;
  */
 @TeleOp(name = "TeleOpBadWolf")
 public class TeleOpBadWolf extends OpMode {
-
-    /** A trigger pulled further than this counts as held. */
-    private static final double TRIGGER_HELD = 0.3;
-    /** Smaller hood stick movements are ignored, because sticks rarely rest at exactly 0. */
-    private static final double STICK_DEADBAND = 0.1;
-    /** How much of each new velocity reading is used, 0 to 1. Lower is smoother but slower. */
-    private static final double VELOCITY_FILTER_ALPHA = 0.5;
 
     // The robot and its state machines
     private Robot robot;
@@ -97,7 +90,8 @@ public class TeleOpBadWolf extends OpMode {
         robotStates = new RobotStateMachine(robot);
         turretStates = new TurretStateMachine(robot.turret);
         poseSanity = new PoseSanity(RobotConstants.Drive.MAX_SPEED_IN_PER_S);
-        velocityFilter = new VelocityFilter(VELOCITY_FILTER_ALPHA, RobotConstants.Drive.MAX_SPEED_IN_PER_S);
+        velocityFilter = new VelocityFilter(
+                RobotConstants.Turret.VELOCITY_FILTER_ALPHA, RobotConstants.Drive.MAX_SPEED_IN_PER_S);
         createLocalizer();
     }
 
@@ -277,11 +271,14 @@ public class TeleOpBadWolf extends OpMode {
         }
         // Pulling the stick back raises the servo position, the same as our old code.
         double stick = gamepad2.right_stick_y;
-        if (Math.abs(stick) > STICK_DEADBAND) robot.hood.nudge(stick * RobotConstants.Hood.TRIM_PER_S * dt);
+        if (Math.abs(stick) > RobotConstants.Controls.HOOD_STICK_DEADBAND) {
+            robot.hood.nudge(stick * RobotConstants.Hood.TRIM_PER_S * dt);
+        }
     }
 
     private void updateRobotStates(double nowS) {
-        inputs.intake = gamepad1.right_trigger > TRIGGER_HELD || gamepad2.right_trigger > TRIGGER_HELD;
+        inputs.intake = gamepad1.right_trigger > RobotConstants.Controls.TRIGGER_HELD
+                || gamepad2.right_trigger > RobotConstants.Controls.TRIGGER_HELD;
         // In MANUAL the left trigger aims the robot instead.
         inputs.outtake = leftTriggerHeld() && !turretStates.manual();
         inputs.gateOpen = gateOpen;
@@ -292,7 +289,7 @@ public class TeleOpBadWolf extends OpMode {
     }
 
     private boolean leftTriggerHeld() {
-        return gamepad1.left_trigger > TRIGGER_HELD;
+        return gamepad1.left_trigger > RobotConstants.Controls.TRIGGER_HELD;
     }
 
     private double shootRpm() {

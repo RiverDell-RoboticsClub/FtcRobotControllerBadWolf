@@ -6,11 +6,13 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.function.DoubleSupplier;
 
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterSafety;
+
 /**
  * Holds the flywheel at a target speed. Ported from team 33950 (BioHORS).
  *
  * How to use it: setTargetRpm(), setShooterOn(true), then call update() once every loop.
- * isAtTarget() says when the wheel is up to speed. The gains are in config/ShooterGains.java.
+ * isAtTarget() says when the wheel is up to speed. The gains are in RobotConstants.ShooterGains.
  *
  * Each loop the motor power comes from one of two places:
  *   Far from the target: "bang-bang". Full power if too slow, no power if too fast.
@@ -77,13 +79,6 @@ public class ShooterController {
         public double[] gainScheduleKi;
         public double[] gainScheduleKd;
     }
-
-    /** The encoder is only judged while the motor gets at least this power. */
-    public static double ENCODER_CHECK_POWER = 0.3;
-    /** Slower than this while pushed hard looks like a dead encoder, rpm. */
-    public static double ENCODER_DEAD_RPM = 50.0;
-    /** It must look dead for this long before we call it a fault, seconds. */
-    public static double ENCODER_DEAD_S = 0.5;
 
     /** Smaller power changes are not sent, because every send to the hub takes loop time. */
     private static final double POWER_WRITE_EPSILON = 0.002;
@@ -203,16 +198,16 @@ public class ShooterController {
     /** Pushed forward hard, but the wheel seems stopped or turning backwards? */
     private void checkEncoder(double measuredRpm, double dt) {
         if (encoderFault) return;
-        boolean pushed = shooterOn && lastAppliedPower >= ENCODER_CHECK_POWER;
+        boolean pushed = shooterOn && lastAppliedPower >= ShooterSafety.ENCODER_CHECK_POWER;
 
-        boolean silent = pushed && Math.abs(measuredRpm) < ENCODER_DEAD_RPM;
+        boolean silent = pushed && Math.abs(measuredRpm) < ShooterSafety.ENCODER_DEAD_RPM;
         encoderSilentS = silent ? encoderSilentS + dt : 0.0;
 
-        boolean backward = pushed && measuredRpm <= -ENCODER_DEAD_RPM;
+        boolean backward = pushed && measuredRpm <= -ShooterSafety.ENCODER_DEAD_RPM;
         encoderBackwardS = backward ? encoderBackwardS + dt : 0.0;
 
-        encoderReversed = encoderBackwardS >= ENCODER_DEAD_S;
-        encoderFault = encoderReversed || encoderSilentS >= ENCODER_DEAD_S;
+        encoderReversed = encoderBackwardS >= ShooterSafety.ENCODER_DEAD_S;
+        encoderFault = encoderReversed || encoderSilentS >= ShooterSafety.ENCODER_DEAD_S;
     }
 
     /** The power we want, before smoothing. */

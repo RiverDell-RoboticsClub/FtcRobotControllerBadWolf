@@ -9,9 +9,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.config.RobotConstants;
-import org.firstinspires.ftc.teamcode.config.RobotConstants.Names;
-import org.firstinspires.ftc.teamcode.config.ShooterGains;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.Names;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterGains;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerBar;
 import org.firstinspires.ftc.teamcode.subsystems.Gate;
