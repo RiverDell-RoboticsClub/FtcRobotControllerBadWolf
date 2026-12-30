@@ -25,7 +25,7 @@ public class PinpointTuner extends Procedure {
     public void run() throws InterruptedException {
         Inputs inputs = inputs("Setup", "Set Pinpoint HardwareMap Name and Odometry Pod Type");
         Inputs.Field<String> pinpointName = inputs.s("HardwareMap Name").withDefault("pinpoint");
-        Inputs.Field<PodType> podType = inputs.e("Odometry Pod Type", PodType.class).withDefault(PodType.FOUR_BAR);
+        Inputs.Field<PodType> podType = inputs.e("Odometry Pod Type", PodType.class).withDefault(PodType.SWING_ARM);
         awaitInputs(inputs);
 
         OptionalDouble customPodScalar = OptionalDouble.empty();
@@ -143,11 +143,17 @@ class PinpointForwardDirection extends TuningOpMode<Boolean> {
         localizer.setPose(Pose.zero());
         localizer.update();
 
+        // Keep the last reading taken before Stop. After Stop the Pinpoint reports a reset
+        // pose (x = 0), so reading it afterwards always returns false (not reversed).
+        double x = 0;
         while (!isStopRequested()) {
             localizer.update();
+            if (!isStopRequested()) {
+                x = localizer.pose().x();
+            }
         }
 
-        return localizer.pose().x() < 0;
+        return x < 0;
     }
 }
 
@@ -187,11 +193,17 @@ class PinpointStrafeDirection extends TuningOpMode<Boolean> {
         waitForStart();
         localizer.setPose(Pose.zero());
         localizer.update();
+        // Keep the last reading taken before Stop. After Stop the Pinpoint reports a reset
+        // pose (y = 0), so reading it afterwards always returns false (not reversed).
+        double y = 0;
         while (!isStopRequested()) {
             localizer.update();
+            if (!isStopRequested()) {
+                y = localizer.pose().y();
+            }
         }
 
-        return localizer.pose().y() < 0;
+        return y < 0;
     }
 }
 
