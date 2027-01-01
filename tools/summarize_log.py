@@ -112,6 +112,7 @@ def main(path):
         show(c, spans(rows, lambda r, c=c: r.get(c) == "true"))
     for m in [c[:-5] for c in columns if c.endswith("_amps") and c[:-5] + "_ticks_per_s" in columns]:
         found = spans(rows, lambda r, m=m: num(r, m + "_amps") > STALL_AMPS
+                      and abs(num(r, m + "_power")) > 0.1  # amps can be 0.4 s old, power is not
                       and abs(num(r, m + "_ticks_per_s")) < STALL_TICKS_PER_S, 0.3)
         if found:
             show(f"{m} drew over {STALL_AMPS} A while barely turning (jammed, or its encoder is unplugged)", found,
