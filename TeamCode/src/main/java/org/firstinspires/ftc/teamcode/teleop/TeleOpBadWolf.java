@@ -253,7 +253,11 @@ public class TeleOpBadWolf extends OpMode {
         // Go slower with the flower bar down, so it does not hit something hard.
         double speedLimit = robot.flowerBar.isDown() ? RobotConstants.Drive.FLOWER_BAR_DOWN_SPEED : 1.0;
 
-        double turn = gamepad1.right_stick_x;
+        // Cube the stick inputs (see cube() below) so small stick movements near the
+        // center give much finer control, while full stick still gives full power.
+        // The auto-aim branch below replaces turn with a computed command, which
+        // must NOT be cubed, so only the raw stick value is cubed here.
+        double turn = cube(gamepad1.right_stick_x);
         // Only aim the robot by itself when we trust the position.
         boolean positionOk = pose != null && poseSanity.fault().isEmpty();
         if (turretStates.manual() && leftTriggerHeld() && positionOk) {
@@ -263,7 +267,21 @@ public class TeleOpBadWolf extends OpMode {
         }
 
         // Pushing a stick forward reads negative, so forward is flipped.
-        robot.drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, turn, speedLimit);
+        // Cubing happens here in TeleOp, not inside Drivetrain.drive(), because
+        // autonomous also calls drive() and its computed values must stay linear.
+        robot.drive.drive(cube(-gamepad1.left_stick_y), cube(gamepad1.left_stick_x), turn, speedLimit);
+    }
+
+    /**
+     * Cubic input shaping for the drive sticks.
+     *
+     * Cubing keeps the sign (negative cubed is still negative) and keeps full
+     * stick at full power (1 cubed is 1), but softens the middle a lot:
+     * stick 0.25 gives 0.016 power, 0.50 gives 0.125, 0.75 gives 0.42.
+     * That makes a fast robot much easier to control precisely.
+     */
+    private static double cube(double value) {
+        return value * value * value;
     }
 
     private void updateHood(double dt) {
