@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
  *   ShotData ....... hood angle and speed for each distance (switched off for now)
  *   ShooterSafety .. when a shooter fault trips
  *   Testing ........ speeds for the two setup OpModes
+ *   Logging ........ the run recorder and its live web page
 
  * To use one somewhere else, write the section and then the name: RobotConstants.Gate.OPEN
 
@@ -157,12 +158,12 @@ public final class RobotConstants {
     public static final class Turret {
         private Turret() { }
 
-        // Gears: each servo's 40T turns a 15T on a shared axle; a 21T on that axle turns the 45T turret.
-        public static final double SERVO_GEAR_TEETH = 40.0;
-        public static final double AXLE_INPUT_TEETH = 15.0;
-        public static final double AXLE_OUTPUT_TEETH = 21.0;
-        public static final double TURRET_GEAR_TEETH = 45.0;
-        /** Turret degrees per servo degree: (40/15) x (21/45) = 1.2444. */
+        // Gears: each servo's 59T turns a 12T on a shared axle; a 44T on that axle turns the 90T turret.
+        public static final double SERVO_GEAR_TEETH = 59.0;
+        public static final double AXLE_INPUT_TEETH = 12.0;
+        public static final double AXLE_OUTPUT_TEETH = 44.0;
+        public static final double TURRET_GEAR_TEETH = 90.0;
+        /** Turret degrees per servo degree: (59/12) x (44/90) = 2.4037. */
         public static final double TURRET_DEG_PER_SERVO_DEG =
                 (SERVO_GEAR_TEETH / AXLE_INPUT_TEETH) * (AXLE_OUTPUT_TEETH / TURRET_GEAR_TEETH);
 
@@ -182,12 +183,12 @@ public final class RobotConstants {
         /** Servo position with the turret pointing straight ahead. */
         public static double CENTRE_POS = 0.5;
         /**
-         * Limits either side of straight ahead, degrees. The gears can go all the way round, but
-         * 270 servo degrees x 1.2444 is 336 turret degrees, so the servos reach about 168 each way.
-         * The turret stops at whichever limit comes first.
+         * Limits either side of straight ahead, degrees. ONLY THESE STOP THE TURRET: the servos could
+         * turn it about 324 degrees each way and wind up its wires. CHECK the wires reach both limits.
+         * Keep them under 180, or a target straight behind makes the turret swing all the way round.
          */
-        public static double MIN_DEG = -180.0;
-        public static double MAX_DEG = 180.0;
+        public static double MIN_DEG = -170.0;
+        public static double MAX_DEG = 170.0;
         /** Within this many degrees counts as aimed (33950). */
         public static double ON_TARGET_DEG = 2.0;
 
@@ -214,7 +215,7 @@ public final class RobotConstants {
     public static final class Drive {
         private Drive() { }
 
-        // BAD WOLF. CHECK with the Pedro Mecanum Tuner.
+        // From the Pedro Mecanum Tuner, January 1, 2027.
         public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.FORWARD;
         public static final DcMotorSimple.Direction BACK_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
         public static final DcMotorSimple.Direction FRONT_RIGHT_DIRECTION = DcMotorSimple.Direction.REVERSE;
@@ -281,23 +282,23 @@ public final class RobotConstants {
     }
 
     /**
-     * The two swing arm pods on the Pinpoint. UNTUNED: run the Pinpoint Tuner, then copy the numbers
-     * it shows into here. To measure by hand, use inches from the robot's turning centre.
+     * The two swing arm pods on the Pinpoint. From the Pinpoint Tuner, January 1, 2027. If a pod is
+     * moved, run the tuner again and copy the numbers it shows into here.
      */
     public static final class Odometry {
         private Odometry() { }
 
         public static final GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
                 GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD;
-        /** How far LEFT of centre the forward pod is (negative if it is on the right). MEASURE. */
-        public static double X_POD_OFFSET_IN = 0.0;
-        /** How far FORWARD of centre the sideways pod is (negative if it is behind). MEASURE. */
-        public static double Y_POD_OFFSET_IN = 0.0;
-        /** x must go up when the robot is pushed forward, y must go up when it is pushed left. CHECK. */
+        /** How far LEFT of centre the forward pod is (negative if it is on the right). */
+        public static double X_POD_OFFSET_IN = 2.629308325099194;
+        /** How far FORWARD of centre the sideways pod is (negative if it is behind). */
+        public static double Y_POD_OFFSET_IN = -4.918175044022207;
+        /** x must go up when the robot is pushed forward, y must go up when it is pushed left. */
         public static final GoBildaPinpointDriver.EncoderDirection X_POD_DIRECTION =
-                GoBildaPinpointDriver.EncoderDirection.FORWARD;
+                GoBildaPinpointDriver.EncoderDirection.REVERSED;
         public static final GoBildaPinpointDriver.EncoderDirection Y_POD_DIRECTION =
-                GoBildaPinpointDriver.EncoderDirection.FORWARD;
+                GoBildaPinpointDriver.EncoderDirection.REVERSED;
     }
 
     /**
@@ -428,5 +429,16 @@ public final class RobotConstants {
         public static double TURRET_STEP_DEG = 5.0;
         /** Turret Setup: turning speed, degrees per second. Slow, so there is time to press STOP. */
         public static double TURRET_SPEED_DEG_PER_S = 20.0;
+    }
+
+    /** The run recorder, see logging/RobotLogger. Watch at http://192.168.43.1:8080/badwolf/log.html */
+    public static final class Logging {
+        private Logging() { }
+
+        public static boolean ENABLED = true;
+        /** Time between rows, seconds: 0.05 is 20 rows a second. */
+        public static double ROW_EVERY_S = 0.05;
+        /** Only this many runs stay on the Control Hub. Older ones are deleted. */
+        public static int KEEP_RUNS = 50;
     }
 }

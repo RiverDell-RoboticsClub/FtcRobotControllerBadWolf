@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.aim.PoseSanity;
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.aim.VelocityFilter;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
+import org.firstinspires.ftc.teamcode.logging.RobotLogger;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.statemachine.RobotStateMachine;
@@ -56,6 +57,7 @@ public class TeleOpBadWolf extends OpMode {
     private RobotStateMachine robotStates;
     private TurretStateMachine turretStates;
     private final RobotStateMachine.Inputs inputs = new RobotStateMachine.Inputs();
+    private RobotLogger log;
 
     // Where we are on the field
     private Localizer localizer;   // null when the Pinpoint is missing
@@ -93,6 +95,7 @@ public class TeleOpBadWolf extends OpMode {
         velocityFilter = new VelocityFilter(
                 RobotConstants.Turret.VELOCITY_FILTER_ALPHA, RobotConstants.Drive.MAX_SPEED_IN_PER_S);
         createLocalizer();
+        log = new RobotLogger("TeleOpBadWolf", hardwareMap);
     }
 
     @Override
@@ -130,11 +133,13 @@ public class TeleOpBadWolf extends OpMode {
         robot.update(dt);   // last, so the motors and servos get this loop's targets
 
         showTelemetry();
+        logEverything(nowS);
     }
 
     @Override
     public void stop() {
         if (robot != null) robot.stop();
+        if (log != null) log.close();
     }
 
     // ----- Setup -----
@@ -343,6 +348,35 @@ public class TeleOpBadWolf extends OpMode {
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
             telemetry.addData("Distance to hive", "%.0f in", turretStates.distanceIn());
         }
+    }
+
+    // ----- Log -----
+
+    /** One row for the log file and the live page. See logging/RobotLogger. */
+    private void logEverything(double nowS) {
+        if (!log.due(nowS)) return;
+        log.add("alliance", alliance);
+        log.add("robot_state", robotStates.state());
+        log.add("shoot_phase", robotStates.sequence().phase());
+        log.add("ready", isReady());
+        log.add("shooter_off", shooterOff);
+        log.add("shoot_rpm_setting", shootRpm());
+        log.add("turret_state", turretStates.state());
+        log.add("manual", turretStates.manual());
+        log.add("turret_nudge_deg", turretStates.nudgeDeg());
+        log.add("hive_cell", turretStates.cell());
+        log.add("hive_distance_in", turretStates.distanceIn());
+        log.add("position_known", pose != null);
+        log.add("x_in", pose == null ? Double.NaN : pose.x());
+        log.add("y_in", pose == null ? Double.NaN : pose.y());
+        log.add("heading_deg", pose == null ? Double.NaN : Math.toDegrees(pose.heading()));
+        log.add("speed_x_in_per_s", velocity[0]);
+        log.add("speed_y_in_per_s", velocity[1]);
+        log.add("position_fault", poseSanity.fault());
+        log.addRobot(robot);
+        log.addGamepad("gamepad1", gamepad1);
+        log.addGamepad("gamepad2", gamepad2);
+        log.writeRow();
     }
 
     private String aimInWords() {

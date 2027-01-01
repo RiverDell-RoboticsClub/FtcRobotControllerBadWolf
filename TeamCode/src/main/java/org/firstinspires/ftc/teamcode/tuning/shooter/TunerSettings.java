@@ -33,11 +33,15 @@ public final class TunerSettings {
     /** No tune below this battery voltage: a sagging battery spoils the feedforward. */
     public static double MIN_BATTERY_V = 11.5;
 
-    // ===== Time: under 2 minutes in all =====
+    // ===== Time: under 4 minutes in all =====
+    // Generous on purpose: this flywheel spins up slowly, and the old limits
+    // (85 s search / 118 s total, 5 s to reach a speed) made the tune fail
+    // before the wheel ever got to RPM. A slow tune that finishes beats a
+    // fast one that fails.
     /** The searches stop here with the best so far, seconds from the start. */
-    public static double SEARCH_BUDGET_S = 85.0;
+    public static double SEARCH_BUDGET_S = 150.0;
     /** The tune ends here no matter what, as a FAIL. */
-    public static double MAX_TUNE_S = 118.0;
+    public static double MAX_TUNE_S = 210.0;
 
     // ===== Feedforward sweep =====
     /** The fixed powers it runs at: low ones show the friction (kS), full shows the top speed. */
@@ -51,7 +55,7 @@ public final class TunerSettings {
     public static double SETTLE_MIN_S = 0.8;
     /** It must stay settled this long: noise can make the two halves match for a moment. */
     public static double SETTLE_STAY_S = 0.2;
-    public static double SETTLE_MAX_S = 5.0;
+    public static double SETTLE_MAX_S = 10.0;
     /** At SETTLE_MAX_S a drift up to this share is accepted. More fails the tune. */
     public static double SETTLE_DRIFT_MAX = 0.02;
     /** How straight the power against speed line must be (r squared, 1 = perfect). Less means a
@@ -102,7 +106,7 @@ public final class TunerSettings {
     public static double TRIAL_RECOVER_S = 0.9;
     public static double TRIAL_HOLD_S = 1.0;
     /** The longest wait for the wheel to reach a speed before a trial. */
-    public static double ARRIVE_MAX_S = 5.0;
+    public static double ARRIVE_MAX_S = 12.0;
 
     // ===== Bang-bang =====
     /** Bands to try, rpm below the target, narrowest first. Do not go down to 50: that is about one
@@ -110,7 +114,7 @@ public final class TunerSettings {
     public static double[] BANG_BANG_RPMS = {100.0, 150.0, 250.0, 400.0};
     /** Each spin-up starts from this share of the shooting speed and is watched for BANG_STEP_S. */
     public static double BANG_FROM_SHARE = 0.5;
-    public static double BANG_STEP_S = 1.8;
+    public static double BANG_STEP_S = 4.0;
     /** A wider band must settle at least this much sooner to replace a narrower one. */
     public static double BANG_MIN_GAIN_S = 0.03;
 
@@ -128,11 +132,16 @@ public final class TunerSettings {
     public static double MAX_RECOVERY_S = 0.8;
     /** How long the verification holds each speed. */
     public static double HOLD_S = 3.0;
+    /** Longest the verification waits for the wheel to reach the speed's window
+     *  before it starts measuring. Was a hard-coded 4 s in FlywheelTunerCore,
+     *  which this flywheel could not spin up inside, so verification failed
+     *  with "never reached the window" even with good gains. */
+    public static double VERIFY_SETTLE_MAX_S = 12.0;
     /** A speed that misses is tried again with its gains times RETRY_BACKOFF, up to VERIFY_TRIES
      *  tries in all, and only with VERIFY_RETRY_NEEDS_S left before MAX_TUNE_S. */
     public static int VERIFY_TRIES = 3;
     public static double RETRY_BACKOFF = 0.7;
-    public static double VERIFY_RETRY_NEEDS_S = 14.0;
+    public static double VERIFY_RETRY_NEEDS_S = 30.0;
     /** The burst at TUNE_TARGET_RPM: this many shots, this far apart. */
     public static int BURST_SHOTS = 3;
     public static double BURST_SPACING_S = 0.4;

@@ -32,7 +32,7 @@ import java.util.Locale;
  *   - Run Hardware Check first: both shooter motors must push the flywheel the same way.
  *
  * STEPS
- *   1. INIT, check the list above, then press PLAY. The full tune runs by itself (under 2 minutes).
+ *   1. INIT, check the list above, then press PLAY. The full tune runs by itself (under 4 minutes).
  *   2. Wait for PASS or FAIL on the Driver Station. B aborts.
  *   3. PASS: the new gains work right away, but only until the app restarts.
  *      To save them, paste the printed block into robot/RobotConstants.java (ShooterGains).
@@ -323,7 +323,7 @@ public class ShooterAutoTune extends LinearOpMode {
         telemetry.addLine("SHOOTER AUTO TUNE: THE FLYWHEEL STARTS AT PLAY");
         telemetry.addLine("Robot on blocks, NO pollen, charged battery, hands clear.");
         telemetry.addData("Battery", "%.2f V", battery.getVoltage());
-        telemetry.addLine("PLAY runs the full tune by itself, under 2 minutes. B aborts.");
+        telemetry.addLine("PLAY runs the full tune by itself, under 4 minutes. B aborts.");
         telemetry.update();
     }
 

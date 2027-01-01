@@ -19,7 +19,7 @@ public class TurretTest {
 
     private static final double DT = 0.02;
     /** Written out here, not read from RobotConstants, so a wrong gear there fails the test. */
-    private static final double RATIO = 56.0 / 45.0;
+    private static final double RATIO = (59.0 / 12.0) * (44.0 / 90.0);
     private static final double FACING_UP = Math.toRadians(90.0);
 
     private final double savedXOffset = RobotConstants.Turret.X_OFFSET_IN;
@@ -60,8 +60,9 @@ public class TurretTest {
     }
 
     @Test
-    public void gearRatioIs56Over45() {
+    public void gearRatioIsAbout2Point4() {
         assertEquals(RATIO, RobotConstants.Turret.TURRET_DEG_PER_SERVO_DEG, 1e-9);
+        assertEquals(2.4037, RATIO, 1e-4);
     }
 
     @Test
@@ -82,9 +83,9 @@ public class TurretTest {
     }
 
     @Test
-    public void limitsAreAbout168EachWay() {
-        assertEquals(-168.0, Turret.minDeg(), 0.01);
-        assertEquals(168.0, Turret.maxDeg(), 0.01);
+    public void limitsKeepTheWiresFromWindingUp() {
+        assertEquals(-170.0, Turret.minDeg(), 0.01);
+        assertEquals(170.0, Turret.maxDeg(), 0.01);
     }
 
     @Test
@@ -115,7 +116,7 @@ public class TurretTest {
         runLoops(200);
         assertEquals(Turret.maxDeg(), turret.commandDeg(), 1e-9);
         assertEquals("it did reach the limit", Turret.maxDeg(), turret.estimatedAngleDeg(), 0.01);
-        assertEquals(1.0, last(leftWrites), 1e-6);
+        assertEquals(0.5 + (170.0 / RATIO) / 270.0, last(leftWrites), 1e-6);
         assertFalse(turret.isReachable());
         assertFalse(turret.isOnTarget());
     }

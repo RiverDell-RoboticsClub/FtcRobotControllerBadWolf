@@ -12,6 +12,8 @@ import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
+import java.util.Locale;
+
 /**
  * An auto that drives to positions on the field with Pedro Pathing. It has every action from
  * AutoBase, and these: startAt(), driveTo(), curveTo() and turnTo(). The turret aims by itself.
@@ -72,10 +74,14 @@ public abstract class PedroAutoBase extends AutoBase {
     private void follow(Path path) {
         if (!running() || pose() == null) return;
         double endS = nowS() + RobotConstants.Auto.DRIVE_TIMEOUT_S;
+        Pose end = path.endPose();
+        log.event(String.format(Locale.ROOT, "drive to x %.1f, y %.1f, heading %.0f",
+                end.x(), end.y(), Math.toDegrees(end.heading())));
         follower.follow(path);
         while (running() && follower.following()) {
             loopOnce();
             if (pose() == null || nowS() >= endS) {
+                log.event(pose() == null ? "GAVE UP driving: position lost" : "GAVE UP driving: took too long");
                 follower.stop();   // something is wrong: do not keep pushing
                 loopOnce();
                 return;
@@ -87,6 +93,7 @@ public abstract class PedroAutoBase extends AutoBase {
         if (!running() || pose() == null) return;
         double endS = nowS() + RobotConstants.Auto.TURN_TIMEOUT_S;
         double closeEnough = Math.toRadians(RobotConstants.Auto.TURN_TOLERANCE_DEG);
+        log.event(String.format(Locale.ROOT, "turn to heading %.0f", Math.toDegrees(target.heading())));
         follower.hold(target);
         while (running() && nowS() < endS) {
             loopOnce();

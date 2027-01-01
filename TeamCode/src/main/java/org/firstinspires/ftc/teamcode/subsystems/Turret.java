@@ -12,12 +12,12 @@ import org.firstinspires.ftc.teamcode.robot.RobotConstants;
  * How to use it: call setAngleDeg() to say where to point, then update(dt) once every loop.
  * Angles are turret degrees: 0 is straight ahead, positive is left.
  *
- * GEARS: the servo's 40 tooth gear turns a 15 tooth gear, so the axle turns 40/15 as far as the
- * servo. A 21 tooth gear on that axle turns the 45 tooth turret, 21/45 as far as the axle.
- * Together: 40/15 x 21/45 = 1.2444 turret degrees for every servo degree.
+ * GEARS: the servo's 59 tooth gear turns a 12 tooth gear, so the axle turns 59/12 as far as the
+ * servo. A 44 tooth gear on that axle turns the 90 tooth turret, 44/90 as far as the axle.
+ * Together: 59/12 x 44/90 = 2.4037 turret degrees for every servo degree.
  *
- * DEAD ZONE: the servos turn 270 degrees, and 270 x 1.2444 = 336 turret degrees, which is 168 each
- * side of straight ahead. The last 24 degrees, straight behind the robot, cannot be reached. The
+ * DEAD ZONE: the turret stops 170 degrees each side of straight ahead (MIN_DEG and MAX_DEG), so its
+ * wires do not wind up. The last 20 degrees, straight behind the robot, cannot be reached. The
  * turret waits at its limit there, and the driver has to turn the robot.
  *
  * SMOOTH MOVES: a big jump speeds up and slows down (see MotionProfile) so it does not slam the
@@ -142,7 +142,7 @@ public final class Turret {
         return Math.min(RobotConstants.Turret.MAX_DEG, servoLimit);
     }
 
-    /** How far the turret turns when the servos go from 0 to 1: about 336 degrees. */
+    /** How far the turret turns when the servos go from 0 to 1: about 649 degrees. */
     private static double fullTravelDeg() {
         return RobotConstants.Turret.SERVO_RANGE_DEG * RobotConstants.Turret.TURRET_DEG_PER_SERVO_DEG;
     }

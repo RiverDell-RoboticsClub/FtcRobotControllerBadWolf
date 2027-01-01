@@ -13,12 +13,17 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.logging.RobotLogger;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.Names;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
+import java.io.File;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +33,8 @@ import java.util.Map;
 public class AutoBaseTest {
 
     private static final double LOOP_S = 0.02;
+
+    @Rule public final TemporaryFolder logs = new TemporaryFolder();
 
     private final Map<String, Double> power = new HashMap<>();
     private final Map<String, Double> servo = new HashMap<>();
@@ -166,6 +173,39 @@ public class AutoBaseTest {
         assertEquals("shoots twice", 2, java.util.Collections.frequency(events, "gate " + RobotConstants.Gate.OPEN));
     }
 
+    @Test
+    public void anAutoRecordsItself() throws Exception {
+        TimedAuto auto = timed();
+        auto.shoot();
+        auto.driveForward(0.5);
+        auto.log.close();
+
+        File file = new File(logs.getRoot(), "run-0001-TimedAuto.csv");
+        List<String> lines = finishedFile(file, 40);
+        String all = String.join("\n", lines);
+        assertTrue(lines.get(0).startsWith("time_s,longest_loop_ms,alliance,robot_state"));
+        assertTrue(all.contains("shoot"));
+        assertTrue(all.contains("robot_state: SPINNING_UP -> SHOOTING"));
+        assertTrue(all.contains("drive forward 0.50"));
+        // Every row has every column. The events with commas are in quotes.
+        int columns = lines.get(0).split(",", -1).length;
+        for (String line : lines) {
+            assertEquals(columns, line.replaceAll("\"[^\"]*\"", "x").split(",", -1).length);
+        }
+        String copyTo = System.getenv("SAMPLE_LOG");   // to look at a real file by hand
+        if (copyTo != null) Files.write(new File(copyTo).toPath(), lines);
+    }
+
+    /** The log is saved by another thread, so wait for it. */
+    private static List<String> finishedFile(File file, int atLeast) throws Exception {
+        for (int i = 0; i < 200; i++) {
+            if (file.exists() && Files.readAllLines(file.toPath()).size() >= atLeast) break;
+            Thread.sleep(10);
+        }
+        Thread.sleep(100);
+        return Files.readAllLines(file.toPath());
+    }
+
     // ----- Pretend parts -----
 
     private TimedAuto timed() {
@@ -195,18 +235,24 @@ public class AutoBaseTest {
         assertEquals(0, org.firstinspires.ftc.teamcode.aim.AimMath.wrap(heading - p.heading()), 0.05);
     }
 
+    private RobotLogger pretendLogger(AutoBase auto) {
+        return new RobotLogger(auto.getClass().getSimpleName(), map, logs.getRoot());
+    }
+
     private double tick() {
         return clock;
     }
 
     private class TimedAuto extends AutoBase {
         @Override public void runAuto() { }
+        @Override RobotLogger createLogger() { return pretendLogger(this); }
         @Override boolean running() { return clock < stopAtS; }
         @Override double nowS() { return tick(); }
         @Override void updateDriving() { clock += LOOP_S; }
     }
 
     private class GeethaOnPretendRobot extends AutonomousGeetha {
+        @Override RobotLogger createLogger() { return pretendLogger(this); }
         @Override boolean running() { return clock < stopAtS; }
         @Override double nowS() { return tick(); }
         @Override void updateDriving() { clock += LOOP_S; }
@@ -216,6 +262,7 @@ public class AutoBaseTest {
         PretendFollower follower;
         double loseThePositionAtS = 1000;
         @Override Follower createFollower() { return follower = new PretendFollower(); }
+        @Override RobotLogger createLogger() { return pretendLogger(this); }
         @Override boolean running() { return clock < stopAtS; }
         @Override double nowS() { return tick(); }
         @Override void updateDriving() { super.updateDriving(); clock += LOOP_S; }
@@ -269,6 +316,7 @@ public class AutoBaseTest {
                         events.add(name + " " + a[0]);
                     }
                     if (m.getName().equals("getPower")) return power.get(name);
+                    if (m.getName().equals("getCurrent")) return 1.5;
                     if (m.getName().equals("getVelocity")) {
                         return flywheel ? RobotConstants.Shooter.SHOOT_RPM * 28 / 60 : 0.0;
                     }
