@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 
 /**
  * EVERY NAME AND NUMBER YOU MIGHT NEED TO CHANGE IS IN THIS FILE.
- *
+
  * What is where, from top to bottom:
  *   Names .......... motor, servo and sensor names in the Robot Configuration
  *   Gate ........... gate servo positions
@@ -28,9 +28,9 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
  *   ShotData ....... hood angle and speed for each distance (switched off for now)
  *   ShooterSafety .. when a shooter fault trips
  *   Testing ........ speeds for the two setup OpModes
- *
+
  * To use one somewhere else, write the section and then the name: RobotConstants.Gate.OPEN
- *
+
  * Labels used in the comments:
  *   CHECK or MEASURE  a starting guess: confirm it on the robot before a match
  *   33950             copied from team 33950 (BioHORS); it was right for THEIR robot
@@ -114,7 +114,7 @@ public final class RobotConstants {
         /** Speed whenever we are not shooting, rpm. */
         public static double IDLE_RPM = 100.0;
         /** Shooting speed, rpm (33950). The shot table replaces it when that is on. */
-        public static double SHOOT_RPM = 3120.0;
+        public static double SHOOT_RPM = 2280;
         /** One d-pad left / right press changes the shooting speed this much, rpm. */
         public static double RPM_TRIM_STEP = 20.0;
 
@@ -215,10 +215,10 @@ public final class RobotConstants {
         private Drive() { }
 
         // BAD WOLF. CHECK with the Pedro Mecanum Tuner.
-        public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
+        public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.FORWARD;
         public static final DcMotorSimple.Direction BACK_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
-        public static final DcMotorSimple.Direction FRONT_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
-        public static final DcMotorSimple.Direction BACK_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
+        public static final DcMotorSimple.Direction FRONT_RIGHT_DIRECTION = DcMotorSimple.Direction.REVERSE;
+        public static final DcMotorSimple.Direction BACK_RIGHT_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
         /** Drive speed limit while the flower bar is down, 0 to 1 (33950). */
         public static double FLOWER_BAR_DOWN_SPEED = 0.6;
@@ -355,22 +355,22 @@ public final class RobotConstants {
 
             // ===== PASTE START: replace everything from here to PASTE END with the tuner's block =====
             SHOOTER.ffReferenceVoltage = 12.0;
-            SHOOTER.ffReferenceMaxTicksPerSec = 1889.1;
+            SHOOTER.ffReferenceMaxTicksPerSec = 2098.7;
             SHOOTER.kF = 1.0;
-            SHOOTER.kS = 0.0;
-            SHOOTER.kP = 0.02;
+            SHOOTER.kS = 0.045;
+            SHOOTER.kP = 0.003024;
             SHOOTER.kI = 0.0;
-            SHOOTER.kD = 0.000602;
+            SHOOTER.kD = 0.0;
             SHOOTER.bangBangRpm = 100.0;
             SHOOTER.integralLimit = 50.0;
             SHOOTER.derivativeAlpha = 0.9;
             SHOOTER.rpmFilterAlpha = 0.72;
             SHOOTER.powerSmoothingAlpha = 0.5;
-            SHOOTER.rpmTolerance = 75.0;
+            SHOOTER.rpmTolerance = 28.0;
             // Soft gains at 500 rpm and below, the plain gains (NaN) from 2500 rpm up, a blend between.
             // Our idle is 100 rpm, below the first point, so it uses the soft 500 rpm gains.
             SHOOTER.gainScheduleRpm = new double[] {500.0, 2500.0};
-            SHOOTER.gainScheduleKp = new double[] {0.006, Double.NaN};
+            SHOOTER.gainScheduleKp = new double[] {0.003024, Double.NaN};
             SHOOTER.gainScheduleKi = new double[] {0.0, Double.NaN};
             SHOOTER.gainScheduleKd = new double[] {0.0, Double.NaN};
             // ===== PASTE END =====

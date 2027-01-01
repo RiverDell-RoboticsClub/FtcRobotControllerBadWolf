@@ -117,6 +117,8 @@ public class TeleOpBadWolf extends OpMode {
         double dt = nowS - lastLoopS;
         lastLoopS = nowS;
 
+        turretStates.update(pose, velocity[0], velocity[1], alliance, nowS);
+
         updatePose(nowS);
         handleXButton(nowS);
         handleOtherButtons();
