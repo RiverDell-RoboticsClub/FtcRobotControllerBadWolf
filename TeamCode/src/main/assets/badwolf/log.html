@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bad Wolf robot log</title>
+<style>
+  :root { --bg:#f5f6f4; --card:#fff; --ink:#1b1f1d; --dim:#5d6661; --line:#dadfdb; --main:#9a5b00; --bad:#b3261e; --ok:#1d7a46; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#131615; --card:#1c201e; --ink:#eceeec; --dim:#9aa39e; --line:#303633; --main:#f2b04c; --bad:#ff8a80; --ok:#6fd39a; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
+  main { max-width:1200px; margin:auto; }
+  h1 { font-size:20px; margin:0; } h2 { font-size:15px; margin:0 0 8px; }
+  header { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; margin-bottom:12px; }
+  #status { font-weight:600; } .live { color:var(--ok); } .lost { color:var(--bad); } .dim { color:var(--dim); }
+  #faults { display:none; border:2px solid var(--bad); color:var(--bad); padding:8px 12px; border-radius:6px; margin-bottom:12px; font-weight:600; }
+  #tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:8px; margin-bottom:12px; }
+  #tiles div, section { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  #tiles b { display:block; font-size:21px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:12px; align-items:start; }
+  section { min-width:0; } #graph { margin-bottom:12px; } canvas { width:100%; height:180px; display:block; }
+  .scroll { max-height:440px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; } td { padding:3px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  td:last-child { text-align:right; font-variant-numeric:tabular-nums; padding-left:12px; }
+  td button { all:unset; cursor:pointer; color:var(--main); } td button:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--main); outline-offset:2px; }
+  input { width:100%; padding:8px; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; margin-bottom:8px; }
+  ul { list-style:none; margin:0; padding:0; } li { padding:4px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; } a { color:var(--main); }
+</style>
+</head>
+<body><main>
+<header><h1>Bad Wolf robot log</h1><span id="status" role="status">Connecting…</span><span id="run" class="dim"></span></header>
+<div id="faults" role="alert"></div>
+<div id="tiles"></div>
+<section id="graph"><h2 id="graphTitle"></h2><canvas id="canvas"></canvas></section>
+<div class="cols">
+  <section><h2>What happened (newest first)</h2><ul id="events" class="scroll"></ul></section>
+  <section><h2>Every value</h2><input id="filter" type="search" placeholder="Filter, for example amps" aria-label="Filter values">
+    <div class="scroll"><table id="values"></table></div><p class="dim">Tap a number's name to graph it.</p></section>
+  <section><h2>Saved runs</h2><ul id="runs" class="scroll"></ul></section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const TILES = [["robot_state","Robot"],["shooter_rpm","Shooter rpm"],["shooter_target_rpm","Target rpm"],["battery_volts","Battery volts"],["turret_state","Turret"],["longest_loop_ms","Slowest loop ms"]];
+const FAULTS = {shooter_encoder_fault:"Shooter encoder is not reading", shooter2_fault:"shooter2 is switched off"};
+const SECONDS = 30;
+let history = [], file = null, graphed = "shooter_rpm", last = {};
+
+function el(tag, text, parent) { const e = document.createElement(tag); e.textContent = text; if (parent) parent.append(e); return e; }
+
+function show(data) {
+  const v = data.values || {};
+  if (data.file !== file) { file = data.file; history = []; loadRuns(); }
+  $("status").textContent = !data.opMode ? "Nothing has run yet. Press PLAY." : data.running ? "● LIVE" : "Stopped. Showing the last values.";
+  $("status").className = data.running ? "live" : "dim";
+  $("run").textContent = data.file || "";
+  const t = parseFloat(v.time_s);
+  if (t >= 0 && (!history.length || t > parseFloat(history[history.length - 1].time_s))) history.push(v);
+  while (history.length && parseFloat(history[0].time_s) < t - SECONDS) history.shift();
+  last = v;
+
+  const faults = Object.keys(FAULTS).filter(k => v[k] === "true").map(k => FAULTS[k]);
+  if (v.position_fault) faults.push("Position: " + v.position_fault);
+  if (v.position_known === "false") faults.push("No position. Pinpoint: " + v.pinpoint);
+  $("faults").style.display = faults.length ? "block" : "none";
+  $("faults").textContent = faults.join(" · ");
+
+  $("tiles").replaceChildren(...TILES.map(([k, name]) => { const d = el("div", name); d.className = "dim"; const b = el("b", v[k] ? shorten(v[k]) : "–", d); b.style.color = "var(--ink)"; return d; }));
+  $("events").replaceChildren(...(data.events || []).slice().reverse().map(e => el("li", e)));
+  showValues(); draw();
+}
+function shorten(x) { return x !== "" && isFinite(x) ? String(Math.round(x * 10) / 10) : x; }
+
+function showValues() {
+  const active = document.activeElement && document.activeElement.dataset.key, f = $("filter").value.toLowerCase().replace(/ /g, "_");
+  $("values").replaceChildren(...Object.keys(last).filter(k => k !== "events" && k.includes(f)).map(k => {
+    const r = document.createElement("tr"), name = el("td", "", r);
+    if (last[k] !== "" && isFinite(last[k])) { const b = el("button", k, name); b.dataset.key = k; b.onclick = () => { graphed = k; draw(); }; } else name.textContent = k;
+    el("td", last[k] === "" ? "–" : last[k], r); return r;
+  }));
+  if (active) { const b = document.querySelector(`[data-key="${active}"]`); if (b) b.focus(); }
+}
+
+function draw() {
+  const c = $("canvas"), ratio = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d"), css = getComputedStyle(document.documentElement);
+  c.width = w * ratio; c.height = h * ratio; g.scale(ratio, ratio);
+  const lines = [[graphed, css.getPropertyValue("--main")]];
+  if (graphed === "shooter_rpm") lines.push(["shooter_target_rpm", css.getPropertyValue("--dim")]);
+  $("graphTitle").textContent = graphed + ", last " + SECONDS + " seconds" + (lines.length > 1 ? " (grey is the target)" : "");
+  const all = history.flatMap(r => lines.map(l => parseFloat(r[l[0]]))).filter(isFinite);
+  if (!all.length) return;
+  let lo = Math.min(0, ...all), hi = Math.max(...all); if (hi === lo) hi = lo + 1;
+  const end = parseFloat(history[history.length - 1].time_s), y = n => h - 8 - (n - lo) / (hi - lo) * (h - 24);
+  for (const [k, colour] of lines) {
+    g.strokeStyle = colour; g.lineWidth = 2; g.beginPath(); let pen = false;
+    for (const r of history) { const n = parseFloat(r[k]); if (!isFinite(n)) { pen = false; continue; }
+      const x = w - (end - parseFloat(r.time_s)) / SECONDS * w; pen ? g.lineTo(x, y(n)) : g.moveTo(x, y(n)); pen = true; }
+    g.stroke();
+  }
+  g.fillStyle = css.getPropertyValue("--dim"); g.font = "12px system-ui"; g.fillText(hi.toFixed(1), 2, 11); g.fillText(lo.toFixed(1), 2, h - 10);
+}
+
+async function loadRuns() {
+  try {
+    const runs = await (await fetch("/badwolf/runs")).json();
+    $("runs").replaceChildren(...(runs.length ? runs.map(r => { const li = document.createElement("li"), a = el("a", r, li); a.href = "/badwolf/run?name=" + encodeURIComponent(r); a.download = r; return li; }) : [el("li", "No runs saved yet.")]));
+  } catch (e) { /* the next new run tries again */ }
+}
+async function tick() {
+  try { const r = await fetch("/badwolf/live"); if (!r.ok) throw 0; show(await r.json()); }
+  catch (e) { $("status").textContent = "Lost the robot. Check you are on its Wi-Fi."; $("status").className = "lost"; }
+  setTimeout(tick, 200);
+}
+$("filter").oninput = showValues; addEventListener("resize", draw); loadRuns(); tick();
+</script>
+</body></html>

@@ -5,10 +5,13 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
+import org.firstinspires.ftc.teamcode.logging.RobotLogger;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.statemachine.RobotStateMachine;
 import org.firstinspires.ftc.teamcode.statemachine.TurretStateMachine;
+
+import java.util.Locale;
 
 /**
  * Everything an autonomous can do, one function per action. To make an auto:
@@ -39,6 +42,7 @@ public abstract class AutoBase extends LinearOpMode {
     private TurretStateMachine turretStates;
     private final RobotStateMachine.Inputs inputs = new RobotStateMachine.Inputs();
     private double lastLoopS;
+    RobotLogger log;
 
     /** Write your auto here: a list of actions. */
     public abstract void runAuto();
@@ -47,6 +51,7 @@ public abstract class AutoBase extends LinearOpMode {
 
     /** Aims, spins up, shoots everything, and stops. The same as pressing Y. */
     public void shoot() {
+        log.event("shoot");
         waitForTurret();
         inputs.shooterOff = false;
         inputs.shootPressed = true;
@@ -166,10 +171,15 @@ public abstract class AutoBase extends LinearOpMode {
         try {
             lastLoopS = nowS();
             if (running()) runAuto();
+            log.event("auto finished");
+        } catch (RuntimeException e) {
+            log.event("CRASH: " + e);
+            throw e;
         } finally {
             // Runs at the end, on STOP, and after an error: never leave a motor on.
             stopDriving();
             robot.stop();
+            log.close();
         }
     }
 
@@ -177,6 +187,7 @@ public abstract class AutoBase extends LinearOpMode {
         robot = new Robot(hardwareMap);
         robotStates = new RobotStateMachine(robot);
         turretStates = new TurretStateMachine(robot.turret);
+        log = createLogger();
     }
 
     /** One loop of the whole robot. Every action calls this again and again until it is finished. */
@@ -197,6 +208,25 @@ public abstract class AutoBase extends LinearOpMode {
         inputs.shootPressed = false;
         robot.update(dt);
         showTelemetry();
+        logEverything(now);
+    }
+
+    /** One row for the log file and the live page. See logging/RobotLogger. */
+    private void logEverything(double now) {
+        if (!log.due(now)) return;
+        Pose pose = pose();
+        log.add("alliance", alliance);
+        log.add("robot_state", robotStates.state());
+        log.add("shoot_phase", robotStates.sequence().phase());
+        log.add("turret_state", turretStates.state());
+        log.add("hive_cell", turretStates.cell());
+        log.add("hive_distance_in", turretStates.distanceIn());
+        log.add("position_known", pose != null);
+        log.add("x_in", pose == null ? Double.NaN : pose.x());
+        log.add("y_in", pose == null ? Double.NaN : pose.y());
+        log.add("heading_deg", pose == null ? Double.NaN : Math.toDegrees(pose.heading()));
+        log.addRobot(robot);
+        log.writeRow();
     }
 
     private void waitForTurret() {
@@ -207,6 +237,8 @@ public abstract class AutoBase extends LinearOpMode {
 
     private void driveFor(double forward, double strafeRight, double turnRight, double seconds) {
         if (!running()) return;
+        log.event(String.format(Locale.ROOT, "drive forward %.2f, right %.2f, turn right %.2f for %.2f s",
+                forward, strafeRight, turnRight, seconds));
         drive(forward, strafeRight, turnRight);
         waitSeconds(seconds);
         stopDriving();
@@ -249,7 +281,11 @@ public abstract class AutoBase extends LinearOpMode {
         return null;
     }
 
-    // The tests replace these two with a pretend clock.
+    // The tests replace these three: a folder on the laptop, and a pretend clock.
+
+    RobotLogger createLogger() {
+        return new RobotLogger(getClass().getSimpleName(), hardwareMap);
+    }
 
     boolean running() {
         return opModeIsActive();

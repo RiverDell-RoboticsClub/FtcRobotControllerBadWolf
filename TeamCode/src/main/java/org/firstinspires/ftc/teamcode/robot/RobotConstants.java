@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
  *   ShotData ....... hood angle and speed for each distance (switched off for now)
  *   ShooterSafety .. when a shooter fault trips
  *   Testing ........ speeds for the two setup OpModes
+ *   Logging ........ the run recorder and its live web page
 
  * To use one somewhere else, write the section and then the name: RobotConstants.Gate.OPEN
 
@@ -157,12 +158,12 @@ public final class RobotConstants {
     public static final class Turret {
         private Turret() { }
 
-        // Gears: each servo's 40T turns a 15T on a shared axle; a 21T on that axle turns the 45T turret.
-        public static final double SERVO_GEAR_TEETH = 40.0;
-        public static final double AXLE_INPUT_TEETH = 15.0;
-        public static final double AXLE_OUTPUT_TEETH = 21.0;
-        public static final double TURRET_GEAR_TEETH = 45.0;
-        /** Turret degrees per servo degree: (40/15) x (21/45) = 1.2444. */
+        // Gears: each servo's 59T turns a 12T on a shared axle; a 44T on that axle turns the 90T turret.
+        public static final double SERVO_GEAR_TEETH = 59.0;
+        public static final double AXLE_INPUT_TEETH = 12.0;
+        public static final double AXLE_OUTPUT_TEETH = 44.0;
+        public static final double TURRET_GEAR_TEETH = 90.0;
+        /** Turret degrees per servo degree: (59/12) x (44/90) = 2.4037. */
         public static final double TURRET_DEG_PER_SERVO_DEG =
                 (SERVO_GEAR_TEETH / AXLE_INPUT_TEETH) * (AXLE_OUTPUT_TEETH / TURRET_GEAR_TEETH);
 
@@ -182,12 +183,12 @@ public final class RobotConstants {
         /** Servo position with the turret pointing straight ahead. */
         public static double CENTRE_POS = 0.5;
         /**
-         * Limits either side of straight ahead, degrees. The gears can go all the way round, but
-         * 270 servo degrees x 1.2444 is 336 turret degrees, so the servos reach about 168 each way.
-         * The turret stops at whichever limit comes first.
+         * Limits either side of straight ahead, degrees. ONLY THESE STOP THE TURRET: the servos could
+         * turn it about 324 degrees each way and wind up its wires. CHECK the wires reach both limits.
+         * Keep them under 180, or a target straight behind makes the turret swing all the way round.
          */
-        public static double MIN_DEG = -180.0;
-        public static double MAX_DEG = 180.0;
+        public static double MIN_DEG = -170.0;
+        public static double MAX_DEG = 170.0;
         /** Within this many degrees counts as aimed (33950). */
         public static double ON_TARGET_DEG = 2.0;
 
@@ -428,5 +429,16 @@ public final class RobotConstants {
         public static double TURRET_STEP_DEG = 5.0;
         /** Turret Setup: turning speed, degrees per second. Slow, so there is time to press STOP. */
         public static double TURRET_SPEED_DEG_PER_S = 20.0;
+    }
+
+    /** The run recorder, see logging/RobotLogger. Watch at http://192.168.43.1:8080/badwolf/log.html */
+    public static final class Logging {
+        private Logging() { }
+
+        public static boolean ENABLED = true;
+        /** Time between rows, seconds: 0.05 is 20 rows a second. */
+        public static double ROW_EVERY_S = 0.05;
+        /** Only this many runs stay on the Control Hub. Older ones are deleted. */
+        public static int KEEP_RUNS = 50;
     }
 }
