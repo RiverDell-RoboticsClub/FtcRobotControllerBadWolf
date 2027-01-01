@@ -809,10 +809,10 @@ public final class FlywheelTunerCore {
         c.run = run;
         phase = "verify, " + speedLabel(i) + (run > 1 ? ", try " + run : "");
         detail = "";
-        // Settle: from wherever it was into the window, up to 4 s.
+        // Settle: from wherever it was into the window, up to VERIFY_SETTLE_MAX_S.
         hold(sp);
         double start = host.seconds();
-        while (host.seconds() - start < 4.0) {
+        while (host.seconds() - start < TunerSettings.VERIFY_SETTLE_MAX_S) {
             tuneStep();
             if (host.seconds() - start > 0.3 && Math.abs(scoreRpm() - sp) <= window) {
                 c.settleS = host.seconds() - start;
@@ -827,7 +827,7 @@ public final class FlywheelTunerCore {
         c.hold = FlywheelMetrics.hold(s.rpm(), 0, holdEnd, sp, window);
         List<String> missed = new ArrayList<>();
         double meanTol = at(TunerSettings.MEAN_TOL_RPM, i);
-        if (Double.isNaN(c.settleS)) missed.add("never reached the window in 4 s");
+        if (Double.isNaN(c.settleS)) missed.add(String.format(Locale.ROOT, "never reached the window in %.0f s", TunerSettings.VERIFY_SETTLE_MAX_S));
         if (Math.abs(c.hold.meanErrorRpm) > meanTol)
             missed.add(String.format(Locale.ROOT, "mean error %+.1f > +-%.0f rpm", c.hold.meanErrorRpm, meanTol));
         if (c.hold.inWindow < TunerSettings.MIN_IN_WINDOW)
