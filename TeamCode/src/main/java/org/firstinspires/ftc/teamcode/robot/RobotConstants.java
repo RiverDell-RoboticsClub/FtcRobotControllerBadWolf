@@ -214,7 +214,7 @@ public final class RobotConstants {
     public static final class Drive {
         private Drive() { }
 
-        // BAD WOLF. CHECK with the Pedro Mecanum Tuner.
+        // From the Pedro Mecanum Tuner, January 1, 2027.
         public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.FORWARD;
         public static final DcMotorSimple.Direction BACK_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
         public static final DcMotorSimple.Direction FRONT_RIGHT_DIRECTION = DcMotorSimple.Direction.REVERSE;
@@ -281,23 +281,23 @@ public final class RobotConstants {
     }
 
     /**
-     * The two swing arm pods on the Pinpoint. UNTUNED: run the Pinpoint Tuner, then copy the numbers
-     * it shows into here. To measure by hand, use inches from the robot's turning centre.
+     * The two swing arm pods on the Pinpoint. From the Pinpoint Tuner, January 1, 2027. If a pod is
+     * moved, run the tuner again and copy the numbers it shows into here.
      */
     public static final class Odometry {
         private Odometry() { }
 
         public static final GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
                 GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD;
-        /** How far LEFT of centre the forward pod is (negative if it is on the right). MEASURE. */
-        public static double X_POD_OFFSET_IN = 0.0;
-        /** How far FORWARD of centre the sideways pod is (negative if it is behind). MEASURE. */
-        public static double Y_POD_OFFSET_IN = 0.0;
-        /** x must go up when the robot is pushed forward, y must go up when it is pushed left. CHECK. */
+        /** How far LEFT of centre the forward pod is (negative if it is on the right). */
+        public static double X_POD_OFFSET_IN = 2.629308325099194;
+        /** How far FORWARD of centre the sideways pod is (negative if it is behind). */
+        public static double Y_POD_OFFSET_IN = -4.918175044022207;
+        /** x must go up when the robot is pushed forward, y must go up when it is pushed left. */
         public static final GoBildaPinpointDriver.EncoderDirection X_POD_DIRECTION =
-                GoBildaPinpointDriver.EncoderDirection.FORWARD;
+                GoBildaPinpointDriver.EncoderDirection.REVERSED;
         public static final GoBildaPinpointDriver.EncoderDirection Y_POD_DIRECTION =
-                GoBildaPinpointDriver.EncoderDirection.FORWARD;
+                GoBildaPinpointDriver.EncoderDirection.REVERSED;
     }
 
     /**

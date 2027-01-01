@@ -18,8 +18,8 @@ import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 /**
  * Pedro Pathing setup: where the robot is (Pinpoint) and how it follows paths (Foresight).
- * NOT TUNED YET. Run the tuners in Tuning.java in order. The comments below say
- * where each result goes.
+ * The Mecanum and Pinpoint tuners are done. STILL TO DO: the Foresight Tuner. The comments below
+ * say where each result goes.
  *
  * Keep the imports that look unused (Controller, Matrix, Vector2D): the Foresight Tuner's code
  * needs them.
@@ -57,7 +57,7 @@ public final class Constants {
     public static ForesightConfig foresightConfig = null;
     // ===== end of Foresight block =====
 
-    /** Reads the robot's position. Before tuning it works, but drifts when the robot turns. */
+    /** Reads the robot's position. */
     public static Localizer createLocalizer(HardwareMap hardwareMap) {
         return new PinpointLocalizer(hardwareMap, localizerConfig);
     }
