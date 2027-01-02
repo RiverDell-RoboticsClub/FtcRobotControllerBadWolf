@@ -374,8 +374,7 @@ public final class RobotConstants {
             SHOOTER.gainScheduleRpm = new double[] {500.0, 2280.0};
             SHOOTER.gainScheduleKp = new double[] {0.001448, Double.NaN};
             SHOOTER.gainScheduleKi = new double[] {0.0000000, Double.NaN};
-            // CHECK the 500 rpm kD: the tuner's last line was cut off in the photo, so this is the old 0.
-            SHOOTER.gainScheduleKd = new double[] {0.0000000, Double.NaN};
+            SHOOTER.gainScheduleKd = new double[] {0.0000145, Double.NaN};
             // ===== PASTE END =====
         }
     }
