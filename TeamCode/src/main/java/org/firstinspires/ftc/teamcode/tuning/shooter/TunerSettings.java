@@ -148,7 +148,7 @@ public final class TunerSettings {
     public static double VERIFY_SETTLE_MAX_S = 12.0;
     /** A speed that misses is tried again with its gains times RETRY_BACKOFF, up to VERIFY_TRIES
      *  tries in all, and only with VERIFY_RETRY_NEEDS_S left before MAX_TUNE_S. */
-    public static int VERIFY_TRIES = 3;
+    public static int VERIFY_TRIES = 5;
     public static double RETRY_BACKOFF = 0.7;
     public static double VERIFY_RETRY_NEEDS_S = 30.0;
     /** The burst at TUNE_TARGET_RPM: this many shots, this far apart. */

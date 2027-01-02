@@ -114,8 +114,8 @@ public final class RobotConstants {
 
         /** Speed whenever we are not shooting, rpm. */
         public static double IDLE_RPM = 1500.0;
-        /** Shooting speed, rpm (33950). The shot table replaces it when that is on. */
-        public static double SHOOT_RPM = 2280;
+        /** Shooting speed, rpm. The shot table replaces it when that is on. */
+        public static double SHOOT_RPM = 2480.0;
         /** One d-pad left / right press changes the shooting speed this much, rpm. */
         public static double RPM_TRIM_STEP = 20.0;
 
@@ -370,7 +370,7 @@ public final class RobotConstants {
             SHOOTER.rpmFilterAlpha = 0.72;
             SHOOTER.powerSmoothingAlpha = 0.50;
             SHOOTER.rpmTolerance = 40;
-            // Soft gains at 500 rpm and below the plain gains (NaN) at 2280 and up, and a
+            // Soft gains at 500 rpm and below, the plain gains (NaN) at 2280 and up, and a
             // blend between them, which is what our idle uses.
             SHOOTER.gainScheduleRpm = new double[] {500.0, 2280.0};
             SHOOTER.gainScheduleKp = new double[] {0.001448, Double.NaN};
