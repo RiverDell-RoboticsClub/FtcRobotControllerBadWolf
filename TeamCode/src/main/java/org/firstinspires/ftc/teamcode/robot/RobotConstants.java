@@ -355,25 +355,27 @@ public final class RobotConstants {
             SHOOTER.bangBangMinTargetRpm = 1000.0; // above our idle, below any shooting speed
 
             // ===== PASTE START: replace everything from here to PASTE END with the tuner's block =====
+            // Tuned and verified by Shooter Auto Tune (2027-01-01), battery 13.22 V at the start;
+            // feedforward sweep r2 0.9967, rms 22.9 ticks/s; verified at 500, 2280 rpm.
             SHOOTER.ffReferenceVoltage = 12.0;
-            SHOOTER.ffReferenceMaxTicksPerSec = 2098.7;
-            SHOOTER.kF = 1.0;
-            SHOOTER.kS = 0.045;
-            SHOOTER.kP = 0.003024;
-            SHOOTER.kI = 0.0;
-            SHOOTER.kD = 0.0;
-            SHOOTER.bangBangRpm = 100.0;
+            SHOOTER.ffReferenceMaxTicksPerSec = 2191.7;
+            SHOOTER.kF = 1.000;
+            SHOOTER.kS = 0.0469;
+            SHOOTER.kP = 0.002896;
+            SHOOTER.kI = 0.0000000;
+            SHOOTER.kD = 0.0000579;
+            SHOOTER.bangBangRpm = 100;
             SHOOTER.integralLimit = 50.0;
-            SHOOTER.derivativeAlpha = 0.9;
+            SHOOTER.derivativeAlpha = 0.90;
             SHOOTER.rpmFilterAlpha = 0.72;
-            SHOOTER.powerSmoothingAlpha = 0.5;
-            SHOOTER.rpmTolerance = 28.0;
-            // Soft gains at 500 rpm and below, the plain gains (NaN) from 2500 rpm up, a blend between.
-            // Our idle is 100 rpm, below the first point, so it uses the soft 500 rpm gains.
-            SHOOTER.gainScheduleRpm = new double[] {500.0, 2500.0};
-            SHOOTER.gainScheduleKp = new double[] {0.003024, Double.NaN};
-            SHOOTER.gainScheduleKi = new double[] {0.0, Double.NaN};
-            SHOOTER.gainScheduleKd = new double[] {0.0, Double.NaN};
+            SHOOTER.powerSmoothingAlpha = 0.50;
+            SHOOTER.rpmTolerance = 40;
+            // Soft gains at 500 rpm and below (our idle is 100), the plain gains (NaN) at 2280 and up.
+            SHOOTER.gainScheduleRpm = new double[] {500.0, 2280.0};
+            SHOOTER.gainScheduleKp = new double[] {0.001448, Double.NaN};
+            SHOOTER.gainScheduleKi = new double[] {0.0000000, Double.NaN};
+            // CHECK the 500 rpm kD: the tuner's last line was cut off in the photo, so this is the old 0.
+            SHOOTER.gainScheduleKd = new double[] {0.0000000, Double.NaN};
             // ===== PASTE END =====
         }
     }
