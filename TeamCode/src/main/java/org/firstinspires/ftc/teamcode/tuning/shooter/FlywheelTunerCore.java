@@ -122,6 +122,7 @@ public final class FlywheelTunerCore {
     private double progressDone = 0.0;
     private double progressTotal = 1.0;
     private double tuneStartS = Double.NaN;
+    private double coastedS = 0.0;   // waiting for the wheel to slow down does not use up search time
     private boolean tuneRunning = false;
     private String detail = "";
     private boolean openLoop = false;
@@ -151,7 +152,7 @@ public final class FlywheelTunerCore {
         this.cfg = cfg;
         this.host = host;
         this.field = field;
-        this.controller = new ShooterController(cfg, motor, host::volts);
+        this.controller = new ShooterController(cfg, motor, host::volts, host::seconds);
     }
 
     public ShooterController controller() {
@@ -316,7 +317,7 @@ public final class FlywheelTunerCore {
 
     /** True once the searches must stop with what they have. */
     private boolean searchTimeUp() {
-        return host.seconds() - tuneStartS >= TunerSettings.SEARCH_BUDGET_S;
+        return host.seconds() - tuneStartS - coastedS >= TunerSettings.SEARCH_BUDGET_S;
     }
 
     /** Runs the loop for {@code seconds}, stopping the tune if the host says so. */
@@ -336,6 +337,7 @@ public final class FlywheelTunerCore {
         progressTotal = SWEEP_WEIGHT_S + BANG_WEIGHT_S + n * (SETPOINT_WEIGHT_S + CHECK_WEIGHT_S);
         progressDone = 0.0;
         tuneStartS = host.seconds();
+        coastedS = 0.0;
         tuneRunning = true;
         try {
             tune(r, dateLabel);
@@ -517,6 +519,7 @@ public final class FlywheelTunerCore {
             }
             // A point that does not turn the wheel says only that kS is above it: kept out of the line.
             if (vs[0] > 1.0) pts.add(new double[] {p, vs[1], vs[0]});
+            if (pts.size() >= 3 && vs[0] * 60.0 / cfg.ticksPerRev >= TunerSettings.SWEEP_PAST * fastestSetpoint()) break;
         }
         stop();
         if (pts.isEmpty()) {
@@ -537,7 +540,21 @@ public final class FlywheelTunerCore {
             v[i] = pts.get(i)[1];
             s[i] = pts.get(i)[2];
         }
-        FlywheelMetrics.Feedforward ff = FlywheelMetrics.fitFeedforward(pw, v, s, cfg.ffReferenceVoltage);
+        double topRpm = s[s.length - 1] * 60.0 / cfg.ticksPerRev;
+        if (topRpm < fastestSetpoint()) {
+            r.failure = String.format(Locale.ROOT, "full power only reached %.0f rpm, and we need %.0f: check both motors,"
+                    + " the belt and the battery", topRpm, fastestSetpoint());
+            r.report.add("FAIL: " + r.failure);
+            return false;
+        }
+        FlywheelMetrics.Feedforward ff;
+        try {
+            ff = FlywheelMetrics.fitFeedforward(pw, v, s, cfg.ffReferenceVoltage);
+        } catch (IllegalStateException e) {
+            r.failure = "more power did not make the flywheel faster: check the belt and both motors";
+            r.report.add("FAIL: " + r.failure);
+            return false;
+        }
         double rss = 0;
         for (int i = 0; i < s.length; i++) {
             double predicted = (pw[i] * v[i] / cfg.ffReferenceVoltage - ff.kS) * ff.maxTicksPerSec;
@@ -547,11 +564,15 @@ public final class FlywheelTunerCore {
         r.fitRmsTps = Math.sqrt(rss / s.length);
         r.report.add(String.format(Locale.ROOT, "feedforward: top speed %.1f ticks/s at %.1f V, kS %.4f, fit r2 %.4f, rms %.1f ticks/s",
                 ff.maxTicksPerSec, cfg.ffReferenceVoltage, ff.kS, ff.r2, r.fitRmsTps));
-        if (!(ff.r2 >= TunerSettings.FIT_MIN_R2)) {
-            r.failure = String.format(Locale.ROOT, "the feedforward fit is poor (r2 %.4f < %.3f): check the belt and flywheel",
-                    ff.r2, TunerSettings.FIT_MIN_R2);
+        if (!(ff.r2 >= TunerSettings.FIT_HOPELESS_R2)) {
+            r.failure = String.format(Locale.ROOT, "power and speed do not match up (r2 %.4f < %.2f): check the belt and both motors",
+                    ff.r2, TunerSettings.FIT_HOPELESS_R2);
             r.report.add("FAIL: " + r.failure);
             return false;
+        }
+        if (ff.r2 < TunerSettings.FIT_MIN_R2) {
+            r.report.add(String.format(Locale.ROOT, "WARNING: the speed line is bent (r2 %.4f). Carrying on, but check the belt and both motors",
+                    ff.r2));
         }
         cfg.ffReferenceMaxTicksPerSec = ff.maxTicksPerSec;
         cfg.kF = 1.0;
@@ -559,17 +580,23 @@ public final class FlywheelTunerCore {
         return true;
     }
 
+    private static double fastestSetpoint() {
+        double fastest = 0;
+        for (double rpm : TunerSettings.SETPOINTS_RPM) fastest = Math.max(fastest, rpm);
+        return fastest;
+    }
+
     /** Holds the open-loop power until the mean speed settles: {ticks/s, volts, settled 1/0}. */
     private double[] settle() {
         double start = host.seconds();
-        double vSum = 0;
-        int vN = 0;
+        double volts = host.volts();
         double steadySince = Double.NaN;
         while (true) {
             tuneStep();
             double now = host.seconds() - start;
-            vSum += host.volts();
-            vN++;
+            // Mostly the last half second: the battery sags while the wheel speeds up, and that has
+            // nothing to do with the steady speed we are about to write down.
+            volts += 0.1 * (host.volts() - volts);
             double half = TunerSettings.SETTLE_WINDOW_S / 2.0;
             // Compare the newer half of the window with the older half: equal means it stopped changing.
             double newer = hubTicksPerSecondBetween(half, 0.0);
@@ -580,9 +607,9 @@ public final class FlywheelTunerCore {
             // Steady for a while, not once: noise alone matches the two halves now and then.
             if (!steady) steadySince = Double.NaN;
             else if (Double.isNaN(steadySince)) steadySince = now;
-            if (steady && now - steadySince >= TunerSettings.SETTLE_STAY_S) return new double[] {mean, vSum / vN, 1};
+            if (steady && now - steadySince >= TunerSettings.SETTLE_STAY_S) return new double[] {mean, volts, 1};
             // Out of time: a last creep under SETTLE_DRIFT_MAX is good enough for the line, more is not.
-            if (now >= TunerSettings.SETTLE_MAX_S) return new double[] {mean, vSum / vN,
+            if (now >= TunerSettings.SETTLE_MAX_S) return new double[] {mean, volts,
                     Math.abs(newer - older) <= TunerSettings.SETTLE_DRIFT_MAX * Math.abs(mean) ? 1 : 0};
         }
     }
@@ -605,13 +632,34 @@ public final class FlywheelTunerCore {
         }
     }
 
-    /** Holds setpoint {@code i} until the wheel is in its window (or ARRIVE_MAX_S). */
+    /** Holds setpoint {@code i} until the wheel is in its window, or it took too long. */
     private void arrive(int i) {
         double sp = TunerSettings.SETPOINTS_RPM[i];
+        coastDownTo(sp, at(TunerSettings.WINDOW_RPM, i));
         hold(sp);
         double start = host.seconds();
         do tuneStep();
         while (Math.abs(scoreRpm() - sp) > at(TunerSettings.WINDOW_RPM, i) && host.seconds() - start < TunerSettings.ARRIVE_MAX_S);
+    }
+
+    /** Waits with the power off while the wheel is too fast. Judging a speed while the wheel is still
+     *  coasting down to it would blame the gains for a wheel that is only heavy. */
+    private void coastDownTo(double rpm, double window) {
+        hold(rpm);
+        tuneStep();
+        if (scoreRpm() <= rpm + window) return;
+        String before = detail;
+        detail = String.format(Locale.ROOT, "waiting for the wheel to slow down to %.0f rpm", rpm);
+        openLoop = true;
+        openPower = 0.0;
+        double start = host.seconds();
+        while (coastingRpm() > rpm + window && host.seconds() - start < TunerSettings.COAST_MAX_S) tuneStep();
+        coastedS += host.seconds() - start;
+        detail = before;
+    }
+
+    private double coastingRpm() {
+        return hubTicksPerSecondOver(TunerSettings.SCORE_WINDOW_S) * 60.0 / cfg.ticksPerRev;
     }
 
     /** One trial of the working settings at setpoint {@code i}, already near it: a shot, the recovery,
@@ -777,10 +825,7 @@ public final class FlywheelTunerCore {
             detail = String.format(Locale.ROOT, "full power until %.0f rpm away", band);
             cfg.bangBangRpm = band;
             // Down to where the wheel must work to come back; it coasts, so no lower than needed.
-            hold(sp * TunerSettings.BANG_FROM_SHARE);
-            double start = host.seconds();
-            do tuneStep();
-            while (scoreRpm() > sp * TunerSettings.BANG_FROM_SHARE + window && host.seconds() - start < TunerSettings.ARRIVE_MAX_S);
+            coastDownTo(sp * TunerSettings.BANG_FROM_SHARE, window);
             Samples s = new Samples();
             recording = s;
             hold(sp);
@@ -810,6 +855,7 @@ public final class FlywheelTunerCore {
         phase = "verify, " + speedLabel(i) + (run > 1 ? ", try " + run : "");
         detail = "";
         // Settle: from wherever it was into the window, up to VERIFY_SETTLE_MAX_S.
+        coastDownTo(sp, window);
         hold(sp);
         double start = host.seconds();
         while (host.seconds() - start < TunerSettings.VERIFY_SETTLE_MAX_S) {

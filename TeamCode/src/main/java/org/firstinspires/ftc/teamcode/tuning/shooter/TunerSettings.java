@@ -33,19 +33,25 @@ public final class TunerSettings {
     /** No tune below this battery voltage: a sagging battery spoils the feedforward. */
     public static double MIN_BATTERY_V = 11.5;
 
-    // ===== Time: under 4 minutes in all =====
+    // ===== Time: usually 2 to 3 minutes, never over 6 =====
     // Generous on purpose: this flywheel spins up slowly, and the old limits
     // (85 s search / 118 s total, 5 s to reach a speed) made the tune fail
     // before the wheel ever got to RPM. A slow tune that finishes beats a
     // fast one that fails.
-    /** The searches stop here with the best so far, seconds from the start. */
+    /** The searches stop here with the best so far, seconds from the start, not counting the time
+     *  spent waiting for the wheel to slow down. */
     public static double SEARCH_BUDGET_S = 150.0;
     /** The tune ends here no matter what, as a FAIL. */
-    public static double MAX_TUNE_S = 210.0;
+    public static double MAX_TUNE_S = 360.0;
 
     // ===== Feedforward sweep =====
-    /** The fixed powers it runs at: low ones show the friction (kS), full shows the top speed. */
-    public static double[] SWEEP_POWERS = {0.15, 0.4, 0.7, 1.0};
+    /**
+     * The fixed powers it runs at, smallest first. It stops climbing once the wheel is SWEEP_PAST
+     * times faster than the fastest speed we tune. Full power is only used if the wheel needs it:
+     * that is where the battery sags and a belt slips, and we never hold a speed there.
+     */
+    public static double[] SWEEP_POWERS = {0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 1.0};
+    public static double SWEEP_PAST = 1.15;
     /** "Settled" = the mean speed of the newer half of this window is within SETTLE_DRIFT (a share)
      *  of the older half. Means, because single readings jump by about 43 rpm. */
     public static double SETTLE_WINDOW_S = 0.6;
@@ -58,9 +64,11 @@ public final class TunerSettings {
     public static double SETTLE_MAX_S = 10.0;
     /** At SETTLE_MAX_S a drift up to this share is accepted. More fails the tune. */
     public static double SETTLE_DRIFT_MAX = 0.02;
-    /** How straight the power against speed line must be (r squared, 1 = perfect). Less means a
-     *  slipping belt or a loose flywheel. */
+    /** How straight the power against speed line should be (r squared, 1 = perfect). Less gives a
+     *  warning and the tune goes on, because the verification at the end is the real test. */
     public static double FIT_MIN_R2 = 0.98;
+    /** Less than this is not a line at all, so the tune stops: a slipping belt or a loose flywheel. */
+    public static double FIT_HOPELESS_R2 = 0.85;
 
     // ===== Measuring speed for scoring (see FlywheelTunerCore.scoreRpm) =====
     /** Averaging window for targets of WINDOW_SLOW_BELOW_RPM and up. */
@@ -107,6 +115,8 @@ public final class TunerSettings {
     public static double TRIAL_HOLD_S = 1.0;
     /** The longest wait for the wheel to reach a speed before a trial. */
     public static double ARRIVE_MAX_S = 12.0;
+    /** ... and when it has to slow down. Nothing brakes the wheel, so a heavy one coasts for long. */
+    public static double COAST_MAX_S = 40.0;
 
     // ===== Bang-bang =====
     /** Bands to try, rpm below the target, narrowest first. Do not go down to 50: that is about one

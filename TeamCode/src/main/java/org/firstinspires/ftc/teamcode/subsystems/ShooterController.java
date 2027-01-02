@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.function.DoubleSupplier;
 
@@ -89,7 +88,8 @@ public class ShooterController {
     private final DcMotorEx motor;
     private DoubleSupplier volts;
     private SecondShooterMotor secondMotor; // null when there is only one motor
-    private final ElapsedTime timer = new ElapsedTime();
+    private final DoubleSupplier clock;   // seconds
+    private double lastUpdateS;
 
     private boolean shooterOn = false;
     private double targetRpm;
@@ -110,6 +110,12 @@ public class ShooterController {
 
     /** Set the motor's direction before this. {@code volts} gives the battery voltage. */
     public ShooterController(Config config, DcMotorEx motor, DoubleSupplier volts) {
+        this(config, motor, volts, () -> System.nanoTime() / 1e9);
+    }
+
+    /** The tuner gives its own clock, so its tests can run on pretend time. */
+    public ShooterController(Config config, DcMotorEx motor, DoubleSupplier volts, DoubleSupplier clock) {
+        this.clock = clock;
         this.config = config;
         this.motor = motor;
         this.volts = volts;
@@ -119,7 +125,7 @@ public class ShooterController {
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT); // coast, do not brake the wheel
-        timer.reset();
+        lastUpdateS = clock.getAsDouble();
     }
 
     /** Change where the battery voltage comes from (used by the tuner). */
@@ -182,9 +188,10 @@ public class ShooterController {
 
     /** Call once per loop: reads the speed, works out the power and sends it. */
     public void update() {
-        double dt = timer.seconds();
+        double now = clock.getAsDouble();
+        double dt = now - lastUpdateS;
         if (dt <= 0) dt = 1e-3; // never divide by zero
-        timer.reset();
+        lastUpdateS = now;
 
         double measuredRpm = motor.getVelocity() * 60.0 / config.ticksPerRev;
         currentRpm = config.rpmFilterAlpha * measuredRpm + (1.0 - config.rpmFilterAlpha) * currentRpm;

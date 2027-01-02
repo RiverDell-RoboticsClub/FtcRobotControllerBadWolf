@@ -32,7 +32,7 @@ import java.util.Locale;
  *   - Run Hardware Check first: both shooter motors must push the flywheel the same way.
  *
  * STEPS
- *   1. INIT, check the list above, then press PLAY. The full tune runs by itself (under 4 minutes).
+ *   1. INIT, check the list above, then press PLAY. The full tune runs by itself (2 to 6 minutes).
  *   2. Wait for PASS or FAIL on the Driver Station. B aborts.
  *   3. PASS: the new gains work right away, but only until the app restarts.
  *      To save them, paste the printed block into robot/RobotConstants.java (ShooterGains).
@@ -155,10 +155,13 @@ public class ShooterAutoTune extends LinearOpMode {
         lines.add("RESULT: " + (result.pass ? "PASS" : "FAIL: " + result.failure));
         lines.addAll(FlywheelTunerCore.table(result));
         if (result.pass) {
+            for (String line : result.report) if (line.startsWith("WARNING")) lines.add(line);
             lines.add("APPLIED LIVE: TeleOp uses these gains until the app restarts.");
             lines.add("NOT SAVED until you paste this block into robot/RobotConstants.java (ShooterGains):");
         } else {
             lines.add("NOT APPLIED: the robot keeps its old gains.");
+            // The measurements, so a photo of the screen is enough to see what went wrong.
+            lines.addAll(result.report.subList(0, Math.min(14, result.report.size())));
         }
         lines.addAll(result.paste);
         return lines;
@@ -323,7 +326,7 @@ public class ShooterAutoTune extends LinearOpMode {
         telemetry.addLine("SHOOTER AUTO TUNE: THE FLYWHEEL STARTS AT PLAY");
         telemetry.addLine("Robot on blocks, NO pollen, charged battery, hands clear.");
         telemetry.addData("Battery", "%.2f V", battery.getVoltage());
-        telemetry.addLine("PLAY runs the full tune by itself, under 4 minutes. B aborts.");
+        telemetry.addLine("PLAY runs the full tune by itself, 2 to 6 minutes. B aborts.");
         telemetry.update();
     }
 

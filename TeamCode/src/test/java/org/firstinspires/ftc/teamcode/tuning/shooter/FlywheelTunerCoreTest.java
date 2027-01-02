@@ -15,34 +15,22 @@ import org.junit.Test;
 
 import java.lang.reflect.Proxy;
 
-/**
- * Runs the tuner on a pretend flywheel with a pretend clock, so a 2 minute tune takes a moment.
- *
- * ShooterController times itself with the REAL clock, which hardly moves here. Only kI and kD use
- * that time, so these tests leave out the kI and kD searches. Everything else is really tested.
- */
+/** Runs the tuner on a simple pretend flywheel with a pretend clock, so a long tune takes a moment. */
 public class FlywheelTunerCoreTest {
 
     private static final double LOOP_S = 0.02;
     private static final double TOP_SPEED_TPS = 1889.1;   // ticks per second at 12 V
     private static final double FRICTION = 0.04;          // kS of the pretend flywheel
 
-    private double[] savedKd, savedKi;
     private double savedMaxTune;
 
     @Before
-    public void leaveOutTheSearchesThatNeedRealTime() {
-        savedKd = TunerSettings.KD_TAUS_S;
-        savedKi = TunerSettings.KI_RATES;
+    public void saveSettings() {
         savedMaxTune = TunerSettings.MAX_TUNE_S;
-        TunerSettings.KD_TAUS_S = new double[0];
-        TunerSettings.KI_RATES = new double[0];
     }
 
     @After
     public void restoreSettings() {
-        TunerSettings.KD_TAUS_S = savedKd;
-        TunerSettings.KI_RATES = savedKi;
         TunerSettings.MAX_TUNE_S = savedMaxTune;
     }
 
