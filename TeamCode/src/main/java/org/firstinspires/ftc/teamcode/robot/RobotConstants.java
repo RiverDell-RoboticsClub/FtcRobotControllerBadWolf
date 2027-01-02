@@ -30,6 +30,9 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
  *   Testing ........ speeds for the two setup OpModes
  *   Logging ........ the run recorder and its live web page
 
+ * The shooter numbers can be tried live in Panels, without uploading. They are lost when the robot
+ * restarts, so copy the good ones into this file. See docs/Shooter-Tuning-Guide.pdf
+
  * To use one somewhere else, write the section and then the name: RobotConstants.Gate.OPEN
 
  * Labels used in the comments:
@@ -335,9 +338,8 @@ public final class RobotConstants {
     /**
      * The flywheel's tuning numbers. ShooterController uses them.
      *
-     * WARNING: THESE ARE NOT OUR NUMBERS YET. They are team 33950's (BioHORS), tuned on THEIR robot
-     * with ONE shooter motor. Run the "Shooter Auto Tune" OpMode on this robot, then paste the block
-     * it prints between the two PASTE lines below. Tune again if the wheel, motors or gearing change.
+     * These come from the "Shooter Auto Tune" OpMode on our robot. Run it again if the wheel, motors
+     * or gearing change, then paste the block it prints between the two PASTE lines below.
      */
     public static final class ShooterGains {
         private ShooterGains() { }

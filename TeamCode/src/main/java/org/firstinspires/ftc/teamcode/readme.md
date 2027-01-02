@@ -12,6 +12,7 @@ This robot collects pollen and shoots it into the hive. A turret aims the shoote
 | `statemachine/` | Decides what the robot is doing now: idle, intaking, shooting, aiming |
 | `subsystems/` | One file for each part: drivetrain, intake, gate, hood, turret, shooter |
 | `robot/Robot.java` | Finds all the hardware and holds all the parts |
+| `panels/` | The shooter numbers you can change live in Panels |
 | `aim/` | The math that points the turret at the hive |
 | `pedro/` | Pedro Pathing setup and its tuners |
 | `tests/` | Small programs for checking the robot in the pit |
@@ -29,6 +30,7 @@ This robot collects pollen and shoots it into the hive. A turret aims the shoote
 | Auto times and positions | `robot/RobotConstants.java`, `Auto` |
 | What the auto does | `auto/AutonomousGeetha.java`. Copy it to make a new auto |
 | Shooter tuning numbers | `robot/RobotConstants.java`, `ShooterGains` (Shooter Auto Tune finds them) |
+| Shooter numbers, live while the robot runs | Panels, http://192.168.43.1:8001. See `docs/Shooter-Tuning-Guide.pdf` |
 | What a button does | `teleop/TeleOpBadWolf.java` |
 | What happens while shooting | `statemachine/RobotStateMachine.java` |
 

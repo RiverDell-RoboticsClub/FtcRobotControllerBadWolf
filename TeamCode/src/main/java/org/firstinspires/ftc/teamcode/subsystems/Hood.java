@@ -11,13 +11,14 @@ import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 public final class Hood {
 
     private final ProfiledServo servo;
+    private double defaultPos = RobotConstants.Hood.DEFAULT_POS;
 
     public Hood(Servo hoodServo) {
         servo = new ProfiledServo(
                 () -> RobotConstants.Hood.MAX_SPEED,
                 () -> RobotConstants.Hood.MAX_ACCEL,
                 hoodServo);
-        setPosition(RobotConstants.Hood.DEFAULT_POS);
+        setPosition(defaultPos);
     }
 
     /** Go to a servo position, 0 to 1. */
@@ -51,6 +52,11 @@ public final class Hood {
 
     /** Call every loop. dt is the loop time in seconds. */
     public void update(double dt) {
+        // A new default typed into Panels moves the hood right away.
+        if (RobotConstants.Hood.DEFAULT_POS != defaultPos) {
+            defaultPos = RobotConstants.Hood.DEFAULT_POS;
+            setPosition(defaultPos);
+        }
         servo.update(dt);
     }
 

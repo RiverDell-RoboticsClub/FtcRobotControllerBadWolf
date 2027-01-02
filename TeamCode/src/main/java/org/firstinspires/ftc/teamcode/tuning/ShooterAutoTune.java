@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 
+import org.firstinspires.ftc.teamcode.panels.PanelsSync;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterGains;
 import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
@@ -103,6 +104,8 @@ public class ShooterAutoTune extends LinearOpMode {
     }
 
     private void setUpHardware() {
+        PanelsSync.sync();
+        TunerSettings.useShootingSpeed();
         battery = hardwareMap.voltageSensor.iterator().next();
 
         first = hardwareMap.get(DcMotorEx.class, RobotConstants.Names.SHOOTER);
@@ -143,7 +146,9 @@ public class ShooterAutoTune extends LinearOpMode {
     private List<String> finishTune(FlywheelTunerCore.Result result) {
         List<String> lines = new ArrayList<>();
         if (result.pass) {
+            PanelsSync.sync();   // first, so nothing typed during the tune replaces its result
             FlywheelTunerCore.apply(core.config(), ShooterGains.SHOOTER);
+            PanelsSync.sync();   // show the new gains in Panels
         } else {
             FlywheelTunerCore.apply(ShooterGains.SHOOTER, core.config());
         }

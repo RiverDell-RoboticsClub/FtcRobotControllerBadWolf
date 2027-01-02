@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.aim.VelocityFilter;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.logging.RobotLogger;
+import org.firstinspires.ftc.teamcode.panels.PanelsSync;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.statemachine.RobotStateMachine;
@@ -348,6 +349,7 @@ public class TeleOpBadWolf extends OpMode {
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
             telemetry.addData("Distance to hive", "%.0f in", turretStates.distanceIn());
         }
+        for (String change : PanelsSync.unsavedChanges()) telemetry.addLine("NOT SAVED: " + change);
     }
 
     // ----- Log -----

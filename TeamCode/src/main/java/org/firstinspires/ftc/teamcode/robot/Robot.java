@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.panels.PanelsSync;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.Names;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.ShooterGains;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
@@ -59,6 +60,8 @@ public final class Robot {
     private double lastVolts = Double.NaN;   // NaN = not read yet
 
     public Robot(HardwareMap hardwareMap) {
+        PanelsSync.sync();   // numbers typed into Panels before INIT
+
         // Read all of a hub's encoders in one go. This makes every loop faster.
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
@@ -98,6 +101,7 @@ public final class Robot {
 
     /** Call once per loop. dt is the time since the last loop, seconds. */
     public void update(double dt) {
+        PanelsSync.sync();   // numbers typed into Panels just now
         shooter.update();
         turret.update(dt);
         hood.update(dt);

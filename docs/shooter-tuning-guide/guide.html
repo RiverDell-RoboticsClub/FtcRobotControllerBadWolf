@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shooter tuning with Panels</title>
+<!-- Makes docs/Shooter-Tuning-Guide.pdf: open in a browser and print to PDF (Letter, no margins, background graphics on). -->
+<style>
+@page{size:8.5in 11in;margin:0}
+*{box-sizing:border-box;margin:0}
+:root{--ink:#16202b;--dim:#55616e;--line:#d5dbe1;--soft:#f1f4f7;--sun:#ffc53d;--sunsoft:#fff3d1;--red:#c3352b;--redsoft:#fdeceA;--blue:#1f5fae;--green:#1d7f4e}
+body{font:10.6pt/1.42 "Avenir Next","Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
+.page{width:8.5in;height:11in;padding:.55in .6in .5in;position:relative;overflow:hidden;break-after:page;display:flex;flex-direction:column;gap:.17in}
+.page:last-child{break-after:auto}
+h1{font-size:29pt;line-height:1.05;font-weight:700;letter-spacing:-.02em}
+h2{font-size:19pt;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+h3{font-size:12pt;font-weight:700;line-height:1.25}
+p.sub{color:var(--dim);font-size:11.5pt;margin-top:.05in}
+code,.k{font-family:Menlo,monospace;font-size:.86em;background:var(--soft);padding:.01in .05in;border-radius:3px;white-space:nowrap}
+.foot{position:absolute;left:.6in;right:.6in;bottom:.28in;display:flex;justify-content:space-between;font-size:8.5pt;color:var(--dim)}
+.n{display:inline-flex;align-items:center;justify-content:center;width:.27in;height:.27in;border-radius:50%;background:var(--sun);color:var(--ink);font-weight:700;font-size:10.5pt;flex:none}
+.danger{background:var(--redsoft);border-radius:8px;padding:.13in .17in}
+.danger h3{color:var(--red)}
+.three{display:grid;grid-template-columns:2.55in 1.95in 1fr;gap:.14in}
+.step{display:flex;gap:.1in}
+.shot{position:relative;border-radius:8px;overflow:hidden;line-height:0}
+.shot img{width:100%}
+.shot .n{position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #16202b;line-height:1}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:.07in .25in}
+.keys div{display:flex;gap:.09in;align-items:flex-start;font-size:10.2pt}
+.order{display:grid;grid-template-columns:.34in 1fr 2.35in;column-gap:.13in;row-gap:.17in;align-items:start}
+.order .n{width:.34in;height:.34in;font-size:13pt}
+.order p{margin-top:.03in}
+.box{background:var(--soft);border-radius:8px;padding:.1in .13in;font-size:9.8pt}
+.box b{display:block}
+.graphs{display:grid;grid-template-columns:repeat(4,1fr);gap:.14in}
+.graphs svg{width:100%;display:block;background:var(--soft);border-radius:8px}
+.graphs b{display:block;margin-top:.06in;line-height:1.25}
+.graphs span{font-size:9.6pt;color:var(--dim);display:block;line-height:1.35}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:9pt;color:var(--dim);font-weight:600;padding:0 .1in .05in 0;border-bottom:1.5px solid var(--ink)}
+td{padding:.068in .1in .068in 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:10.1pt;line-height:1.35}
+td:first-child{font-weight:600}
+.ref{display:grid;grid-template-columns:1fr 1fr;gap:.14in .3in}
+.ref td{padding:.032in .06in .032in 0;font-size:8.9pt;line-height:1.3}
+.ref td:first-child{font-weight:400;white-space:nowrap}
+.ref td:nth-child(2){text-align:right;white-space:nowrap;padding-right:.1in;font-variant-numeric:tabular-nums}
+.ref h3{margin-bottom:.03in}
+.save{display:grid;grid-template-columns:1fr 2.95in;gap:.25in;align-items:start}
+ol.s{list-style:none;padding:0;display:grid;gap:.085in}
+ol.s li{display:flex;gap:.1in}
+pre{font:8.9pt/1.5 Menlo,monospace;background:var(--ink);color:#e9eef3;border-radius:8px;padding:.1in .13in;margin-top:.1in}
+pre b{color:var(--sun);font-weight:400}
+</style></head><body>
+
+<section class="page">
+  <header><h1>Shooter tuning with Panels</h1>
+  <p class="sub">For Lucas, team 6980. Change a number and the robot uses it right away, with no upload.</p></header>
+
+  <div class="three">
+    <div class="step"><span class="n">A</span><div><h3>Upload once</h3>Pull <code>rebuild/pollen-turret-robot</code>, then press Run.</div></div>
+    <div class="step"><span class="n">B</span><div><h3>Join the robot's Wi-Fi</h3>It is the network that starts with FTC.</div></div>
+    <div class="step"><span class="n">C</span><div><h3>Open Panels</h3><b>http://192.168.43.1:8001</b></div></div>
+  </div>
+
+  <div class="shot"><img src="panels.jpg" alt="The Panels page">
+    <span class="n" style="left:46.8%;top:24.2%">1</span>
+    <span class="n" style="left:60.7%;top:29.5%">2</span>
+    <span class="n" style="left:68.2%;top:29%">3</span>
+    <span class="n" style="left:58.5%;top:12.2%">4</span>
+    <span class="n" style="left:15.8%;top:12.2%">5</span>
+  </div>
+
+  <div class="keys">
+    <div><span class="n">1</span><span><b>Click a page name</b> to open it. There are four, in the order you tune them.</span></div>
+    <div><span class="n">2</span><span><b>Type a new number, then press Enter.</b> Without Enter, nothing is sent.</span></div>
+    <div><span class="n">3</span><span><b>White arrows</b> mean it is not sent yet. Gray means the robot has it.</span></div>
+    <div><span class="n">4</span><span><b>ChangedConfigurables</b> lists what you changed, with the old number above the new one.</span></div>
+    <div><span class="n">5</span><span><b>Don't start the robot from here.</b> Use the Driver Station, so STOP is always in your hand.</span></div>
+    <div><span class="n">!</span><span><b>"Plugin has a new version"?</b> Press Skip. Our code is tested with the version we have.</span></div>
+  </div>
+
+  <div class="danger"><h3>The flywheel spins at 1500 rpm as soon as you press PLAY</h3>
+  Put the robot on blocks, safety glasses on, hands and sleeves away. Press STOP before anyone reaches in.
+  A new number moves the robot at once, so tell people before you press Enter.</div>
+  <div class="foot"><span>Shooter tuning with Panels</span><span>1 of 4</span></div>
+</section>
+
+<section class="page">
+  <header><h2>Tune in this order</h2>
+  <p class="sub">Each step needs the one before it. Change one number at a time, from the same spot.</p></header>
+
+  <div class="order">
+    <span class="n">1</span><div><h3>Get the flywheel steady</h3><p>Full battery, no pollen in the robot. Run <b>Shooter Auto Tune</b> and wait for PASS (2 to 6 minutes). It fills in <code>Shooter2Gains</code> for you. We did this at 2280 rpm on January 1, so skip it unless the wheel, belt or motors changed, or the speed looks bad.</p></div>
+    <div class="box"><b>Done when</b>It says PASS. Save the whole block it prints.</div>
+
+    <span class="n">2</span><div><h3>Set the hood</h3><p>Run <b>TeleOpBadWolf</b>. Move the hood with gamepad 2's right stick until the arc looks right, read "Hood" on the Driver Station, and type it into <code>hoodPosition</code>. Move it in steps of 0.02 and stop if the servo buzzes: it is at its end.</p></div>
+    <div class="box"><b>Done when</b>The pollen comes down into the cell instead of hitting its front.</div>
+
+    <span class="n">3</span><div><h3>Find the speed</h3><p>Put the robot where you shoot from in a match. Press <b>Y</b> and watch only the <b>first</b> pollen. Change <code>shootRpm</code> by 50, then by 20 when you are close.</p></div>
+    <div class="box"><b>Done when</b>The first pollen goes in 9 times out of 10.</div>
+
+    <span class="n">4</span><div><h3>Make all four match</h3><p>Each shot slows the wheel, so the later ones fall short. Raise <code>boostRpmPerShot</code> by 10 until the last pollen lands where the first one does. Above 73, raise <code>boostMaxRpm</code> too.</p></div>
+    <div class="box"><b>Done when</b>All four land together, 3 volleys in a row.</div>
+
+    <span class="n">5</span><div><h3>Save it</h3><p>Panels forgets everything when the robot restarts. Copy your numbers into the code: see page 4.</p></div>
+    <div class="box"><b>Done when</b>You uploaded, and it still shoots the same.</div>
+  </div>
+
+  <div style="margin-top:.06in"><h2 style="font-size:15pt">Read the speed graph</h2>
+  <p style="margin:.03in 0 .12in">Open <b>http://192.168.43.1:8080/badwolf/log.html</b> and click "Shooter rpm". To hold shooting speed without shooting, type the same number into <code>idleRpm</code> as <code>shootRpm</code>. Put it back to 1500 after.</p>
+  <div class="graphs">
+    <div><svg viewBox="0 0 160 96"><path d="M8 30H152" stroke="#55616e" stroke-dasharray="4 4"/><path d="M8 82C26 82 30 34 44 31S70 30 86 30L90 46C96 34 100 30 108 30H152" fill="none" stroke="#1d7f4e" stroke-width="3" stroke-linejoin="round"/></svg><b>Good</b><span>A dip for each shot, then straight back.</span></div>
+    <div><svg viewBox="0 0 160 96"><path d="M8 30H152" stroke="#55616e" stroke-dasharray="4 4"/><path d="M8 82C24 82 28 20 40 18S52 44 62 43S74 17 84 17S96 43 106 43S118 17 128 17S142 42 152 42" fill="none" stroke="#c3352b" stroke-width="3"/></svg><b>Wobbles</b><span>Lower <code>kP</code> by a quarter. Still bad: set <code>kD</code> to 0.</span></div>
+    <div><svg viewBox="0 0 160 96"><path d="M8 30H152" stroke="#55616e" stroke-dasharray="4 4"/><path d="M8 82C26 82 32 50 48 48S90 47 152 47" fill="none" stroke="#c3352b" stroke-width="3"/></svg><b>Always too slow</b><span>Raise <code>kF</code> by 0.02. Always too fast: lower it.</span></div>
+    <div><svg viewBox="0 0 160 96"><path d="M8 30H152" stroke="#55616e" stroke-dasharray="4 4"/><path d="M8 30H40L46 62C72 50 100 36 152 31" fill="none" stroke="#c3352b" stroke-width="3" stroke-linejoin="round"/></svg><b>Slow to recover</b><span>Raise <code>kP</code> by a quarter. No change: check the battery and belt.</span></div>
+  </div></div>
+  <div class="foot"><span>The dashed line is the target speed.</span><span>2 of 4</span></div>
+</section>
+
+<section class="page">
+  <header><h2>What you see, and what to change</h2>
+  <p class="sub">Find the line that matches, change that number once, then shoot again.</p></header>
+  <table>
+    <tr><th style="width:36%">What happens</th><th style="width:35%">Change this</th><th>By how much</th></tr>
+    <tr><td>Every pollen falls short</td><td><code>shootRpm</code> up</td><td>50, then 20</td></tr>
+    <tr><td>Every pollen goes too far</td><td><code>shootRpm</code> down</td><td>50, then 20</td></tr>
+    <tr><td>Right distance, but the arc is too flat or too high</td><td><code>hoodPosition</code>, then find <code>shootRpm</code> again</td><td>0.02</td></tr>
+    <tr><td>First one is good, the last ones are short</td><td><code>boostRpmPerShot</code> up</td><td>10</td></tr>
+    <tr><td>First one is good, the last ones go too far</td><td><code>boostRpmPerShot</code> down</td><td>10</td></tr>
+    <tr><td>Two pollen come out stuck together</td><td><code>intakeShootPower</code> and <code>transferShootPower</code> down</td><td>0.05</td></tr>
+    <tr><td>Pollen is still inside when the gate closes</td><td><code>shootTimeS</code> up</td><td>0.2 seconds</td></tr>
+    <tr><td>Pollen scrapes the gate while shooting</td><td><code>gateOpen</code></td><td>0.02</td></tr>
+    <tr><td>Pollen leaks out while collecting</td><td><code>gateClosed</code></td><td>0.02</td></tr>
+    <tr><td>Takes too long to start shooting</td><td><code>idleRpm</code> up</td><td>200, stay below <code>shootRpm</code></td></tr>
+    <tr><td>The first pollen is random: some short, some long</td><td><code>readyWithinRpm</code> down, then look at the graph</td><td>10, not below 20</td></tr>
+    <tr><td>Battery weak by the end of a match</td><td><code>idleRpm</code> down</td><td>200</td></tr>
+  </table>
+
+  <div class="ref" style="gap:.2in">
+    <div class="box"><h3>It helps to know</h3>
+      <p style="margin-top:.04in"><b style="display:inline">D-pad left and right</b> also change the speed, on top of <code>shootRpm</code>. "Shooting speed" on the Driver Station is the total. Restart TeleOp to clear it before you tune.</p>
+      <p style="margin-top:.06in"><b style="display:inline">Double-tap X</b> locks the turret straight ahead, so aiming can't change your results.</p>
+      <p style="margin-top:.06in"><b style="display:inline">D-pad down</b> turns the flywheel off and on.</p></div>
+    <div class="box"><h3>Not a number problem</h3>
+      <p style="margin-top:.04in">If tuning stops helping, check the robot: a slipping belt, one weak shooter motor (run each alone in <b style="display:inline">Hardware Check</b>), or a weak battery.</p>
+      <p style="margin-top:.06in">Our wheel only reached about 3600 rpm at full power. Close to that, it has no power left to recover between shots.</p></div>
+  </div>
+
+  <div class="danger"><h3>Before a real match</h3>
+  Close Panels and the graph page, and disconnect the laptop. Only the Driver Station may be connected to the robot during a match.</div>
+  <div class="foot"><span>Shooter tuning with Panels</span><span>3 of 4</span></div>
+</section>
+
+<section class="page">
+  <header><h2>Save your numbers</h2>
+  <p class="sub">Panels forgets them when the robot restarts or you upload new code. The code does not.</p></header>
+
+  <div class="save">
+    <ol class="s">
+      <li><span class="n">1</span><span>Look at the bottom of the TeleOpBadWolf screen. Each change is listed with its real name, like this:
+        <pre>NOT SAVED: <b>Shooter.SHOOT_RPM</b> = 2600.0;
+NOT SAVED: <b>SHOOTER.kP</b> = 0.0035;</pre></span></li>
+      <li><span class="n">2</span><span>Open <code>robot/RobotConstants.java</code>. Find each name and type in the new number. <code>SHOOTER.</code> names are in <b>ShooterGains</b>.</span></li>
+      <li><span class="n">3</span><span>After an <b>Auto Tune</b>, paste its whole block between PASTE START and PASTE END instead.</span></li>
+      <li><span class="n">4</span><span>Press <b>Run</b>, shoot once to check, then commit and push.</span></li>
+    </ol>
+    <div><div class="shot"><img src="changed.jpg" alt="The ChangedConfigurables tab"></div>
+    <p style="font-size:9.4pt;color:var(--dim);margin-top:.06in">ChangedConfigurables in Panels shows the same list. Take a photo before you turn the robot off.</p></div>
+  </div>
+
+  <h2 style="font-size:15pt;margin-top:.04in">Every number in Panels</h2>
+  <div class="ref">
+    <div><h3>Shooter1Speed</h3><table>
+      <tr><td><code>shootRpm</code></td><td>2480</td><td>Shooting speed</td></tr>
+      <tr><td><code>idleRpm</code></td><td>1500</td><td>Speed while waiting</td></tr>
+      <tr><td><code>readyWithinRpm</code></td><td>40</td><td>This close counts as ready</td></tr>
+      <tr><td><code>spinUpTimeoutS</code></td><td>2</td><td>Shoots anyway after this long</td></tr>
+      <tr><td><code>boostRpmPerShot</code></td><td>68</td><td>Extra speed for each later pollen</td></tr>
+      <tr><td><code>boostMaxRpm</code></td><td>220</td><td>The most extra speed</td></tr>
+      <tr><td><code>boostSpacingS</code></td><td>0.4</td><td>Seconds between pollen</td></tr>
+      <tr><td><code>dpadStepRpm</code></td><td>20</td><td>One D-pad press</td></tr></table></div>
+    <div><h3>Shooter2Gains</h3><table>
+      <tr><td><code>kF</code></td><td>1</td><td>Main power for the speed</td></tr>
+      <tr><td><code>kS</code></td><td>0.0469</td><td>Extra power to beat friction</td></tr>
+      <tr><td><code>kP</code></td><td>0.002896</td><td>How hard it fixes an error</td></tr>
+      <tr><td><code>kI</code> <code>kD</code></td><td>0, 0.0000579</td><td>Leave to the auto tune</td></tr>
+      <tr><td><code>bangBangRpm</code></td><td>100</td><td>Full power when this far below</td></tr>
+      <tr><td><code>topSpeedTicksPerSec</code></td><td>2191.7</td><td>Measured: don't change</td></tr>
+      <tr><td><code>rpmFilter</code> <code>powerFilter</code></td><td>0.72, 0.5</td><td>Smoothing: leave</td></tr>
+      <tr><td><code>shooter2Power</code></td><td>1</td><td>Second motor's share</td></tr></table></div>
+    <div><h3>Shooter3Feeding</h3><table>
+      <tr><td><code>shootTimeS</code></td><td>1.8</td><td>How long Y feeds pollen</td></tr>
+      <tr><td><code>intakeShootPower</code></td><td>1</td><td>Intake while shooting</td></tr>
+      <tr><td><code>transferShootPower</code></td><td>1</td><td>Transfer while shooting</td></tr>
+      <tr><td><code>gateOpen</code></td><td>0</td><td>Gate servo, open</td></tr>
+      <tr><td><code>gateClosed</code></td><td>1</td><td>Gate servo, closed</td></tr>
+      <tr><td><code>intakePower</code></td><td>1</td><td>Intake while collecting</td></tr>
+      <tr><td><code>transferIntakePower</code></td><td>1</td><td>Transfer while collecting</td></tr>
+      <tr><td><code>outtakePower</code></td><td>1</td><td>Both, pushing pollen out</td></tr></table></div>
+    <div><h3>Shooter4Hood</h3><table>
+      <tr><td><code>hoodPosition</code></td><td>0.7</td><td>Hood servo position</td></tr>
+      <tr><td><code>hoodStickSpeed</code></td><td>0.25</td><td>Gamepad 2 stick speed</td></tr>
+      <tr><td><code>positionAtSteepest</code></td><td>0.7</td><td>Not measured yet</td></tr>
+      <tr><td><code>positionAtFlattest</code></td><td>0.7</td><td>Not measured yet</td></tr>
+      <tr><td><code>shotTableOn</code></td><td>false</td><td><b>Leave off</b> until both are measured</td></tr>
+      <tr><td><code>shotTableSpeedScale</code></td><td>1</td><td>Scales the shot table's speeds</td></tr></table></div>
+  </div>
+  <div class="foot"><span>Values are the ones in the code on January 1, 2027.</span><span>4 of 4</span></div>
+</section>
+</body></html>

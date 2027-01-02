@@ -28,6 +28,14 @@ public final class TunerSettings {
     /** Speeds at which the verification also takes a pretend shot (a short power cut). */
     public static double[] SHOT_SETPOINTS_RPM = {RobotConstants.Shooter.SHOOT_RPM};
 
+    /** Tune for the shooting speed as it is now: it may have been changed in Panels. */
+    public static void useShootingSpeed() {
+        double rpm = RobotConstants.Shooter.SHOOT_RPM;
+        SETPOINTS_RPM[SETPOINTS_RPM.length - 1] = rpm;
+        TUNE_TARGET_RPM = rpm;
+        SHOT_SETPOINTS_RPM = new double[] {rpm};
+    }
+
     // ===== Safety =====
     /** No tune below this battery voltage: a sagging battery spoils the feedforward. */
     public static double MIN_BATTERY_V = 11.5;
