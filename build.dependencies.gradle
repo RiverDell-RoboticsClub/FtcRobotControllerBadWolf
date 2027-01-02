@@ -18,5 +18,9 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
     implementation 'com.bylazar:fullpanels:1.0.15' // Panels, the same version as 33950
+
+    // KEEP THIS LINE. Pedro's tuning library brings in Sloth 0.3.2, which stops the robot with a "Fatal
+    // class locating error" if the Control Hub has any old OnBotJava code on it. 0.3.0 carries on.
+    implementation('dev.frozenmilk.sinister:Sloth') { version { strictly '0.3.0' } }
 }
 
