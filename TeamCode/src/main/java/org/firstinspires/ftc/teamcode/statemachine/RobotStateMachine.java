@@ -54,7 +54,7 @@ public final class RobotStateMachine {
 
     /**
      * True once an earlier loop gave the shooter its SHOOTING speed. Before that, "at target" only
-     * means "at the slow idle speed", and we must not shoot at that.
+     * means "at the idle speed", and we must not shoot at that.
      */
     private boolean shootSpeedWasSet = false;
 

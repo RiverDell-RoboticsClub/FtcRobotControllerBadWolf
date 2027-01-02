@@ -17,9 +17,8 @@ public final class TunerSettings {
      * The speeds it tunes and verifies, rpm, smallest first: a slow one and the shooting speed.
      * Speeds between them get gains blended between them.
      *
-     * Our idle is 100 rpm, but do NOT put 100 here: 33950 found that tuning at 100 rpm itself
-     * fails, because the wheel sticks and breaks free that slowly. The 500 rpm gains also cover
-     * our idle, since ShooterController holds the first point's gains at every speed below it.
+     * Our idle speed is between the two, so it gets blended gains. Do not add a very slow speed such
+     * as 100 here: 33950 found that the wheel sticks and breaks free that slowly, and the tune fails.
      *
      * If you add a speed, add a value to WINDOW_RPM, MEAN_TOL_RPM and RIPPLE_MAX_RPM too.
      */

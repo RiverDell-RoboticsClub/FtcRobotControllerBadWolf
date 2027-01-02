@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.statemachine;
 
 /** What the robot is doing. RobotStateMachine picks exactly one of these every loop. */
 public enum RobotState {
-    /** Nothing is feeding. The shooter turns slowly at its idle speed. */
+    /** Nothing is feeding. The shooter turns at its idle speed. */
     IDLE,
     /** Collecting pollen. */
     INTAKING,

@@ -113,7 +113,7 @@ public final class RobotConstants {
         public static double SHOOTER_2_POWER = 1.0;
 
         /** Speed whenever we are not shooting, rpm. */
-        public static double IDLE_RPM = 100.0;
+        public static double IDLE_RPM = 1500.0;
         /** Shooting speed, rpm (33950). The shot table replaces it when that is on. */
         public static double SHOOT_RPM = 2280;
         /** One d-pad left / right press changes the shooting speed this much, rpm. */
@@ -352,7 +352,7 @@ public final class RobotConstants {
             // flywheel 1:1. With gears or pulleys, use 28 x (motor turns per flywheel turn).
             SHOOTER.ticksPerRev = 28.0;
             SHOOTER.allowReverse = false;
-            SHOOTER.bangBangMinTargetRpm = 1000.0; // above our idle, below any shooting speed
+            SHOOTER.bangBangMinTargetRpm = 1000.0; // below this speed, no full-power bursts
 
             // ===== PASTE START: replace everything from here to PASTE END with the tuner's block =====
             // Tuned and verified by Shooter Auto Tune (2027-01-01), battery 13.22 V at the start;
@@ -370,7 +370,8 @@ public final class RobotConstants {
             SHOOTER.rpmFilterAlpha = 0.72;
             SHOOTER.powerSmoothingAlpha = 0.50;
             SHOOTER.rpmTolerance = 40;
-            // Soft gains at 500 rpm and below (our idle is 100), the plain gains (NaN) at 2280 and up.
+            // Soft gains at 500 rpm and below the plain gains (NaN) at 2280 and up, and a
+            // blend between them, which is what our idle uses.
             SHOOTER.gainScheduleRpm = new double[] {500.0, 2280.0};
             SHOOTER.gainScheduleKp = new double[] {0.001448, Double.NaN};
             SHOOTER.gainScheduleKi = new double[] {0.0000000, Double.NaN};
